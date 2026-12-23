@@ -58,8 +58,8 @@ class ProcessSeparationUseCase:
             return
 
         logger.info("Separando %s", separation.id)
-        output_dir = self._storage.stems_dir(separation.music_id, separation.id)
         try:
+            output_dir = self._storage.stems_dir(separation.music_id, separation.id)
             stems = self._separator.separate(
                 self._storage.absolute(separation.original_path),
                 output_dir,

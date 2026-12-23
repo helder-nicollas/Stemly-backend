@@ -1,0 +1,45 @@
+from dataclasses import dataclass
+from typing import Protocol
+from uuid import UUID
+
+
+class InvalidCredentialsError(Exception):
+    """E-mail ou senha não conferem."""
+
+
+@dataclass(frozen=True)
+class UserCredentials:
+    id: UUID
+    password_hash: str
+
+
+class PasswordVerifier(Protocol):
+    def verify(self, password: str, password_hash: str | None) -> bool: ...
+
+
+class TokenIssuer(Protocol):
+    def issue(self, user_id: UUID) -> str: ...
+
+
+class LoginUserRepository(Protocol):
+    def find_by_email(self, email: str) -> UserCredentials | None: ...
+
+
+class LoginUserUseCase:
+    def __init__(
+        self,
+        repository: LoginUserRepository,
+        verifier: PasswordVerifier,
+        tokens: TokenIssuer,
+    ) -> None:
+        self._repository = repository
+        self._verifier = verifier
+        self._tokens = tokens
+
+    def execute(self, email: str, password: str) -> str:
+        """Devolve o token de acesso."""
+        user = self._repository.find_by_email(email.lower())
+        password_hash = user.password_hash if user else None
+        if not self._verifier.verify(password, password_hash) or user is None:
+            raise InvalidCredentialsError
+        return self._tokens.issue(user.id)

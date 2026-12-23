@@ -1,10 +1,23 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, UploadFile, status
+from fastapi import APIRouter, Depends, Response, UploadFile, status
 
-from app.current_user import get_current_user_id
+from app.config import Settings
+from app.current_user import CurrentUserId, token_service
 from app.database.session import SessionFactory
+from app.features.get_music.get_music_controller import (
+    GetMusicController,
+    GetMusicResponse,
+)
+from app.features.get_music.get_music_repository import SqlGetMusicRepository
+from app.features.get_music.get_music_use_case import GetMusicUseCase
+from app.features.get_profile.get_profile_controller import (
+    GetProfileController,
+    GetProfileResponse,
+)
+from app.features.get_profile.get_profile_repository import SqlGetProfileRepository
+from app.features.get_profile.get_profile_use_case import GetProfileUseCase
 from app.features.get_separation.get_separation_controller import (
     GetSeparationController,
     GetSeparationResponse,
@@ -13,6 +26,27 @@ from app.features.get_separation.get_separation_repository import (
     SqlGetSeparationRepository,
 )
 from app.features.get_separation.get_separation_use_case import GetSeparationUseCase
+from app.features.list_musics.list_musics_controller import (
+    ListMusicsController,
+    MusicSummaryResponse,
+)
+from app.features.list_musics.list_musics_repository import SqlListMusicsRepository
+from app.features.list_musics.list_musics_use_case import ListMusicsUseCase
+from app.features.login_user.login_user_controller import (
+    LoginUserController,
+    LoginUserRequest,
+)
+from app.features.login_user.login_user_repository import SqlLoginUserRepository
+from app.features.login_user.login_user_use_case import LoginUserUseCase
+from app.features.register_user.register_user_controller import (
+    RegisterUserController,
+    RegisterUserRequest,
+    RegisterUserResponse,
+)
+from app.features.register_user.register_user_repository import (
+    SqlRegisterUserRepository,
+)
+from app.features.register_user.register_user_use_case import RegisterUserUseCase
 from app.features.separate_music.celery_separation_queue import (
     CelerySeparationQueue,
 )
@@ -26,10 +60,11 @@ from app.features.separate_music.separate_music_repository import (
 from app.features.separate_music.separate_music_use_case import SeparateMusicUseCase
 from app.features.separate_music.sphn_audio_inspector import SphnAudioInspector
 from app.music_storage import LocalMusicStorage
+from app.security import Argon2PasswordHasher
 
 router = APIRouter()
 
-CurrentUserId = Annotated[UUID, Depends(get_current_user_id)]
+password_hasher = Argon2PasswordHasher()
 
 
 def get_separate_music_controller() -> SeparateMusicController:
@@ -49,7 +84,92 @@ def get_get_separation_controller() -> GetSeparationController:
     )
 
 
-@router.post("/musics/separate", status_code=status.HTTP_202_ACCEPTED)
+def get_register_user_controller() -> RegisterUserController:
+    return RegisterUserController(
+        RegisterUserUseCase(SqlRegisterUserRepository(SessionFactory), password_hasher)
+    )
+
+
+def get_login_user_controller() -> LoginUserController:
+    return LoginUserController(
+        LoginUserUseCase(
+            repository=SqlLoginUserRepository(SessionFactory),
+            verifier=password_hasher,
+            tokens=token_service,
+        ),
+        cookie_secure=Settings().cookie_secure,
+    )
+
+
+def get_get_profile_controller() -> GetProfileController:
+    return GetProfileController(
+        GetProfileUseCase(SqlGetProfileRepository(SessionFactory))
+    )
+
+
+def get_list_musics_controller() -> ListMusicsController:
+    return ListMusicsController(
+        ListMusicsUseCase(SqlListMusicsRepository(SessionFactory))
+    )
+
+
+def get_get_music_controller() -> GetMusicController:
+    return GetMusicController(GetMusicUseCase(SqlGetMusicRepository(SessionFactory)))
+
+
+@router.post("/auth/register", status_code=status.HTTP_201_CREATED, tags=["auth"])
+def register_user(
+    body: RegisterUserRequest,
+    controller: Annotated[
+        RegisterUserController, Depends(get_register_user_controller)
+    ],
+) -> RegisterUserResponse:
+    return controller.handle(body)
+
+
+@router.post("/auth/login", status_code=status.HTTP_204_NO_CONTENT, tags=["auth"])
+def login_user(
+    body: LoginUserRequest,
+    response: Response,
+    controller: Annotated[LoginUserController, Depends(get_login_user_controller)],
+) -> None:
+    controller.login(body, response)
+
+
+@router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT, tags=["auth"])
+def logout_user(
+    response: Response,
+    controller: Annotated[LoginUserController, Depends(get_login_user_controller)],
+) -> None:
+    controller.logout(response)
+
+
+@router.get("/auth/me", tags=["auth"])
+def get_profile(
+    user_id: CurrentUserId,
+    controller: Annotated[GetProfileController, Depends(get_get_profile_controller)],
+) -> GetProfileResponse:
+    return controller.handle(user_id)
+
+
+@router.get("/musics", tags=["musics"])
+def list_musics(
+    user_id: CurrentUserId,
+    controller: Annotated[ListMusicsController, Depends(get_list_musics_controller)],
+) -> list[MusicSummaryResponse]:
+    return controller.handle(user_id)
+
+
+@router.get("/musics/{music_id}", tags=["musics"])
+def get_music(
+    music_id: UUID,
+    user_id: CurrentUserId,
+    controller: Annotated[GetMusicController, Depends(get_get_music_controller)],
+) -> GetMusicResponse:
+    return controller.handle(music_id, user_id)
+
+
+@router.post("/musics/separate", status_code=status.HTTP_202_ACCEPTED, tags=["musics"])
 def separate_music(
     file: UploadFile,
     user_id: CurrentUserId,
@@ -60,7 +180,7 @@ def separate_music(
     return controller.handle(user_id, file)
 
 
-@router.get("/separations/{separation_id}")
+@router.get("/separations/{separation_id}", tags=["separations"])
 def get_separation(
     separation_id: UUID,
     user_id: CurrentUserId,

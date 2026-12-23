@@ -18,8 +18,8 @@ do PyTorch por `torch==2.14.1`.
 
 ## Subir o banco e a fila
 
-Requer o Docker Desktop aberto. Copie `.env.example` para `.env`, troque a senha e
-rode, com o `.venv` ativado, para subir o Postgres e o Redis e criar as tabelas:
+Requer o Docker Desktop aberto. Copie `.env.example` para `.env` e preencha a senha e o
+`JWT_SECRET`. Depois, com o `.venv` ativado, suba o Postgres e o Redis e crie as tabelas:
 
 ```powershell
 docker compose up -d --wait
@@ -52,12 +52,23 @@ celery -A app.celery_app worker --loglevel=INFO
 
 A documentação interativa fica em http://127.0.0.1:8000/docs.
 
+Crie uma conta em `POST /auth/register` e entre em `POST /auth/login`. O login grava
+um token JWT em um cookie HttpOnly, que o navegador envia sozinho por 1 dia. As
+rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
+
+- `GET /auth/me` mostra quem está logado, e `POST /auth/logout` sai da conta.
+- `GET /musics` lista as músicas com o andamento de cada uma.
+- `GET /musics/{music_id}` detalha uma música, com as separações e as faixas.
 - `POST /musics/separate` recebe um arquivo `.mp3`, `.wav` ou `.flac` de até 100 MB,
   coloca o pedido na fila e responde na hora com o `separation_id`.
 - `GET /separations/{separation_id}` mostra o andamento: `queued`, `processing`,
   `completed` ou `failed`.
 
 As faixas ficam em `storage/<music_id>/<separation_id>/`.
+
+Todo erro responde `{"detail": "mensagem"}`. Os de validação trazem também uma lista
+`errors`, com `field` e `message`. As mensagens e os status ficam em
+`app/error_handlers.py`.
 
 ## Verificar o código
 
@@ -77,10 +88,17 @@ app/
   routes.py              URLs e montagem das dependências
   celery_app.py          configuração da fila
   config.py              lê as configurações do .env
-  current_user.py        usuário local temporário, até existir login
+  error_handlers.py      transforma cada erro em resposta HTTP
+  current_user.py        descobre o usuário logado pelo cookie
+  security.py            hash de senha e token JWT
   music_storage.py       guarda os áudios em storage/
   database/              tabelas e conexão
   features/
+    register_user/       cadastro
+    login_user/          login e logout
+    get_profile/         dados de quem está logado
+    list_musics/         lista as músicas do usuário
+    get_music/           detalha uma música
     separate_music/      recebe a música e publica o pedido na fila
     process_separation/  tarefa do worker: separa a música com o Demucs
     get_separation/      consulta o andamento

@@ -1,25 +1,34 @@
+from typing import Annotated
 from uuid import UUID
 
-from sqlalchemy.dialects.postgresql import insert
+from fastapi import Depends
+from fastapi.security import APIKeyCookie
+from sqlalchemy import select
 
+from app.config import Settings
 from app.database.models import UserModel
 from app.database.session import SessionFactory
+from app.security import InvalidTokenError, JwtTokenService
 
-DEV_USER_ID = UUID("00000000-0000-0000-0000-000000000001")
+ACCESS_TOKEN_COOKIE = "access_token"
+
+token_service = JwtTokenService(Settings().jwt_secret)
+cookie_scheme = APIKeyCookie(name=ACCESS_TOKEN_COOKIE, auto_error=False)
 
 
-# TEMPORÁRIO: ainda não há login, então toda música pertence a este usuário local.
-# Quando houver, só esta função muda: ela passa a ler o usuário da sessão.
-def get_current_user_id() -> UUID:
-    with SessionFactory.begin() as session:
-        session.execute(
-            insert(UserModel)
-            .values(
-                id=DEV_USER_ID,
-                name="Usuário local",
-                email="dev@localhost",
-                password_hash="!",
-            )
-            .on_conflict_do_nothing()
-        )
-    return DEV_USER_ID
+def get_current_user_id(
+    token: Annotated[str | None, Depends(cookie_scheme)],
+) -> UUID:
+    """Protege uma rota: sem login válido, responde 401."""
+    if token is None:
+        raise InvalidTokenError
+    user_id = token_service.read_user_id(token)
+
+    # O token pode continuar válido depois que a conta deixou de existir.
+    with SessionFactory() as session:
+        if session.scalar(select(UserModel.id).where(UserModel.id == user_id)) is None:
+            raise InvalidTokenError
+    return user_id
+
+
+CurrentUserId = Annotated[UUID, Depends(get_current_user_id)]

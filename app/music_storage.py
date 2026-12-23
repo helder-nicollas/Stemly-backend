@@ -34,7 +34,9 @@ class LocalMusicStorage:
         shutil.rmtree(self._root / str(music_id))
 
     def delete_stems(self, music_id: UUID, separation_id: UUID) -> None:
-        shutil.rmtree(self._root / str(music_id) / str(separation_id))
+        shutil.rmtree(
+            self._root / str(music_id) / str(separation_id), ignore_errors=True
+        )
 
     def _relative(self, path: Path) -> str:
         return path.relative_to(self._root).as_posix()
