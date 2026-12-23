@@ -8,6 +8,7 @@ from starlette.exceptions import HTTPException
 
 from app.features.get_music.get_music_use_case import MusicNotFoundError
 from app.features.get_separation.get_separation_use_case import SeparationNotFoundError
+from app.features.get_stem.get_stem_use_case import StemNotFoundError
 from app.features.login_user.login_user_use_case import InvalidCredentialsError
 from app.features.register_user.register_user_use_case import EmailAlreadyUsedError
 from app.features.separate_music.separate_music_use_case import (
@@ -39,6 +40,7 @@ APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
     InvalidCredentialsError: (HTTPStatus.UNAUTHORIZED, "E-mail ou senha incorretos"),
     MusicNotFoundError: (HTTPStatus.NOT_FOUND, "Música não encontrada"),
     SeparationNotFoundError: (HTTPStatus.NOT_FOUND, "Separação não encontrada"),
+    StemNotFoundError: (HTTPStatus.NOT_FOUND, "Faixa não encontrada"),
     EmailAlreadyUsedError: (HTTPStatus.CONFLICT, "Este e-mail já tem uma conta"),
     FileTooLargeError: (
         HTTPStatus.REQUEST_ENTITY_TOO_LARGE,

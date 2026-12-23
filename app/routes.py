@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response, UploadFile, status
+from fastapi.responses import FileResponse
 
 from app.config import Settings
 from app.current_user import CurrentUserId, token_service
@@ -26,6 +27,9 @@ from app.features.get_separation.get_separation_repository import (
     SqlGetSeparationRepository,
 )
 from app.features.get_separation.get_separation_use_case import GetSeparationUseCase
+from app.features.get_stem.get_stem_controller import GetStemController
+from app.features.get_stem.get_stem_repository import SqlGetStemRepository
+from app.features.get_stem.get_stem_use_case import GetStemUseCase
 from app.features.list_musics.list_musics_controller import (
     ListMusicsController,
     MusicSummaryResponse,
@@ -81,6 +85,12 @@ def get_separate_music_controller() -> SeparateMusicController:
 def get_get_separation_controller() -> GetSeparationController:
     return GetSeparationController(
         GetSeparationUseCase(SqlGetSeparationRepository(SessionFactory))
+    )
+
+
+def get_get_stem_controller() -> GetStemController:
+    return GetStemController(
+        GetStemUseCase(SqlGetStemRepository(SessionFactory), LocalMusicStorage())
     )
 
 
@@ -189,3 +199,19 @@ def get_separation(
     ],
 ) -> GetSeparationResponse:
     return controller.handle(separation_id, user_id)
+
+
+@router.get(
+    "/separations/{separation_id}/stems/{type}",
+    response_class=FileResponse,
+    responses={200: {"content": {"audio/wav": {}}}},
+    tags=["separations"],
+)
+def get_stem(
+    separation_id: UUID,
+    type: str,
+    user_id: CurrentUserId,
+    controller: Annotated[GetStemController, Depends(get_get_stem_controller)],
+    download: bool = False,
+) -> FileResponse:
+    return controller.handle(separation_id, type, user_id, download)

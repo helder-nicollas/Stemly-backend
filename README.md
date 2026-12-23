@@ -63,6 +63,8 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
   coloca o pedido na fila e responde na hora com o `separation_id`.
 - `GET /separations/{separation_id}` mostra o andamento: `queued`, `processing`,
   `completed` ou `failed`.
+- `GET /separations/{separation_id}/stems/{type}` toca uma faixa (`vocals`, `drums`,
+  `bass` ou `other`). Com `?download=true`, baixa o arquivo.
 
 As faixas ficam em `storage/<music_id>/<separation_id>/`.
 
@@ -102,6 +104,7 @@ app/
     separate_music/      recebe a música e publica o pedido na fila
     process_separation/  tarefa do worker: separa a música com o Demucs
     get_separation/      consulta o andamento
+    get_stem/            toca ou baixa uma faixa
 ```
 
 Na API, uma requisição percorre `routes → controller → use_case → repository`. No
