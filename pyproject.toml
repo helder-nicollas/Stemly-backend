@@ -1,0 +1,13 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # estilo básico (pycodestyle)
+    "W",   # avisos de estilo, como espaço sobrando no fim da linha
+    "F",   # erros prováveis: import sem uso, variável inexistente (Pyflakes)
+    "I",   # ordem dos imports
+    "B",   # armadilhas comuns do Python (bugbear)
+    "UP",  # sintaxe moderna do Python (pyupgrade)
+]

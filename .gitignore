@@ -1,0 +1,15 @@
+# Ambiente virtual: cada máquina cria o seu
+.venv/
+
+# Cache do Python e do Ruff
+__pycache__/
+*.py[cod]
+.ruff_cache/
+
+# Senhas e configurações locais
+.env
+
+# Áudios enviados e faixas geradas
+storage/
+separated/
+.audio
