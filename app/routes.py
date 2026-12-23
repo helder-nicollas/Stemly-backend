@@ -204,7 +204,7 @@ def get_separation(
 @router.get(
     "/separations/{separation_id}/stems/{type}",
     response_class=FileResponse,
-    responses={200: {"content": {"audio/wav": {}}}},
+    responses={200: {"content": {"audio/mpeg": {}, "audio/wav": {}}}},
     tags=["separations"],
 )
 def get_stem(

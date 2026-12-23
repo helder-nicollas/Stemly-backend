@@ -13,12 +13,13 @@ class Stem:
     type: str
     music_title: str
     file_path: str
+    stream_path: str
 
 
 @dataclass(frozen=True)
 class StemFile:
     path: Path
-    download_name: str
+    name: str
 
 
 class GetStemRepository(Protocol):
@@ -34,13 +35,16 @@ class GetStemUseCase:
         self._repository = repository
         self._storage = storage
 
-    def execute(self, separation_id: UUID, type: str, user_id: UUID) -> StemFile:
+    def execute(
+        self, separation_id: UUID, type: str, user_id: UUID, download: bool
+    ) -> StemFile:
+        """WAV para baixar, com toda a qualidade; MP3 para tocar, bem mais leve."""
         stem = self._repository.find(separation_id, type, user_id)
         if stem is None:
             raise StemNotFoundError
-        path = self._storage.absolute(stem.file_path)
+        path = self._storage.absolute(stem.file_path if download else stem.stream_path)
         if not path.is_file():
             raise StemNotFoundError
         return StemFile(
-            path=path, download_name=f"{stem.music_title} - {stem.type}{path.suffix}"
+            path=path, name=f"{stem.music_title} - {stem.type}{path.suffix}"
         )

@@ -64,7 +64,7 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 - `GET /separations/{separation_id}` mostra o andamento: `queued`, `processing`,
   `completed` ou `failed`.
 - `GET /separations/{separation_id}/stems/{type}` toca uma faixa (`vocals`, `drums`,
-  `bass` ou `other`). Com `?download=true`, baixa o arquivo.
+  `bass` ou `other`) em MP3. Com `?download=true`, baixa a faixa em WAV.
 
 As faixas ficam em `storage/<music_id>/<separation_id>/`.
 

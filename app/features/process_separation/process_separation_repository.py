@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.database.models import MusicModel, SeparationModel, StemModel
 from app.features.process_separation.process_separation_use_case import (
     StartedSeparation,
+    StemPaths,
 )
 
 
@@ -38,11 +39,16 @@ class SqlProcessSeparationRepository:
                 original_path=file_path,
             )
 
-    def complete(self, separation_id: UUID, stems: dict[str, str]) -> None:
+    def complete(self, separation_id: UUID, stems: dict[str, StemPaths]) -> None:
         with self._session_factory.begin() as session:
             session.add_all(
-                StemModel(separation_id=separation_id, type=name, file_path=path)
-                for name, path in stems.items()
+                StemModel(
+                    separation_id=separation_id,
+                    type=name,
+                    file_path=paths.file_path,
+                    stream_path=paths.stream_path,
+                )
+                for name, paths in stems.items()
             )
             self._finish(session, separation_id, "completed")
 

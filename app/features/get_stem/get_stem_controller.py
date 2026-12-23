@@ -4,6 +4,8 @@ from fastapi.responses import FileResponse
 
 from app.features.get_stem.get_stem_use_case import GetStemUseCase
 
+MEDIA_TYPES = {".mp3": "audio/mpeg", ".wav": "audio/wav"}
+
 
 class GetStemController:
     def __init__(self, use_case: GetStemUseCase) -> None:
@@ -12,13 +14,13 @@ class GetStemController:
     def handle(
         self, separation_id: UUID, type: str, user_id: UUID, download: bool
     ) -> FileResponse:
-        stem = self._use_case.execute(separation_id, type, user_id)
+        stem = self._use_case.execute(separation_id, type, user_id, download)
         # FileResponse envia o arquivo aos poucos e aceita pedidos de um trecho só
         # (Range). É isso que deixa o player pular para o meio da música.
         return FileResponse(
             stem.path,
-            media_type="audio/wav",
-            filename=stem.download_name,
+            media_type=MEDIA_TYPES[stem.path.suffix],
+            filename=stem.name,
             content_disposition_type="attachment" if download else "inline",
             headers={"Cache-Control": "private, max-age=3600"},
         )

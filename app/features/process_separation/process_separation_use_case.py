@@ -15,10 +15,22 @@ class StartedSeparation:
     original_path: str
 
 
+@dataclass(frozen=True)
+class StemFiles:
+    download: Path
+    stream: Path
+
+
+@dataclass(frozen=True)
+class StemPaths:
+    file_path: str
+    stream_path: str
+
+
 class AudioSeparator(Protocol):
     def separate(
         self, source: Path, output_dir: Path, model: str
-    ) -> dict[str, Path]: ...
+    ) -> dict[str, StemFiles]: ...
 
 
 class StemStorage(Protocol):
@@ -26,7 +38,7 @@ class StemStorage(Protocol):
 
     def stems_dir(self, music_id: UUID, separation_id: UUID) -> Path: ...
 
-    def relative_stems(self, stems: dict[str, Path]) -> dict[str, str]: ...
+    def relative(self, path: Path) -> str: ...
 
     def delete_stems(self, music_id: UUID, separation_id: UUID) -> None: ...
 
@@ -34,7 +46,7 @@ class StemStorage(Protocol):
 class ProcessSeparationRepository(Protocol):
     def start(self, separation_id: UUID) -> StartedSeparation | None: ...
 
-    def complete(self, separation_id: UUID, stems: dict[str, str]) -> None: ...
+    def complete(self, separation_id: UUID, stems: dict[str, StemPaths]) -> None: ...
 
     def fail(self, separation_id: UUID, message: str) -> None: ...
 
@@ -72,5 +84,14 @@ class ProcessSeparationUseCase:
             self._repository.fail(separation.id, "Não foi possível separar a música")
             return
 
-        self._repository.complete(separation.id, self._storage.relative_stems(stems))
+        self._repository.complete(
+            separation.id,
+            {
+                name: StemPaths(
+                    file_path=self._storage.relative(files.download),
+                    stream_path=self._storage.relative(files.stream),
+                )
+                for name, files in stems.items()
+            },
+        )
         logger.info("Pronta: %s", separation.id)

@@ -17,7 +17,7 @@ class LocalMusicStorage:
         path.parent.mkdir(parents=True)
         with path.open("wb") as file:
             shutil.copyfileobj(content, file)
-        return self._relative(path)
+        return self.relative(path)
 
     def absolute(self, file_path: str) -> Path:
         return self._root / file_path
@@ -27,9 +27,6 @@ class LocalMusicStorage:
         folder.mkdir(parents=True, exist_ok=True)
         return folder
 
-    def relative_stems(self, stems: dict[str, Path]) -> dict[str, str]:
-        return {name: self._relative(path) for name, path in stems.items()}
-
     def delete_music(self, music_id: UUID) -> None:
         shutil.rmtree(self._root / str(music_id))
 
@@ -38,5 +35,5 @@ class LocalMusicStorage:
             self._root / str(music_id) / str(separation_id), ignore_errors=True
         )
 
-    def _relative(self, path: Path) -> str:
+    def relative(self, path: Path) -> str:
         return path.relative_to(self._root).as_posix()

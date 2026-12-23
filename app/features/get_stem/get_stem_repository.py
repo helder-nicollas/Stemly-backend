@@ -14,7 +14,7 @@ class SqlGetStemRepository:
     def find(self, separation_id: UUID, type: str, user_id: UUID) -> Stem | None:
         with self._session_factory() as session:
             row = session.execute(
-                select(StemModel.type, MusicModel.title, StemModel.file_path)
+                select(StemModel, MusicModel.title)
                 .join(SeparationModel, SeparationModel.id == StemModel.separation_id)
                 .join(MusicModel, MusicModel.id == SeparationModel.music_id)
                 .where(
@@ -25,4 +25,10 @@ class SqlGetStemRepository:
             ).first()
             if row is None:
                 return None
-            return Stem(type=row.type, music_title=row.title, file_path=row.file_path)
+            stem, title = row
+            return Stem(
+                type=stem.type,
+                music_title=title,
+                file_path=stem.file_path,
+                stream_path=stem.stream_path,
+            )

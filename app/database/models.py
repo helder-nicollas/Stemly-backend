@@ -85,3 +85,4 @@ class StemModel(Base):
     separation_id: Mapped[UUID] = mapped_column(ForeignKey("tb_separations.id"))
     type: Mapped[str]
     file_path: Mapped[str]
+    stream_path: Mapped[str]
