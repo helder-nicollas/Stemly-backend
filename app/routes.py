@@ -7,6 +7,9 @@ from fastapi.responses import FileResponse
 from app.config import Settings
 from app.current_user import CurrentUserId, token_service
 from app.database.session import SessionFactory
+from app.features.delete_music.delete_music_controller import DeleteMusicController
+from app.features.delete_music.delete_music_repository import SqlDeleteMusicRepository
+from app.features.delete_music.delete_music_use_case import DeleteMusicUseCase
 from app.features.get_music.get_music_controller import (
     GetMusicController,
     GetMusicResponse,
@@ -127,6 +130,14 @@ def get_get_music_controller() -> GetMusicController:
     return GetMusicController(GetMusicUseCase(SqlGetMusicRepository(SessionFactory)))
 
 
+def get_delete_music_controller() -> DeleteMusicController:
+    return DeleteMusicController(
+        DeleteMusicUseCase(
+            SqlDeleteMusicRepository(SessionFactory), LocalMusicStorage()
+        )
+    )
+
+
 @router.post("/auth/register", status_code=status.HTTP_201_CREATED, tags=["auth"])
 def register_user(
     body: RegisterUserRequest,
@@ -177,6 +188,17 @@ def get_music(
     controller: Annotated[GetMusicController, Depends(get_get_music_controller)],
 ) -> GetMusicResponse:
     return controller.handle(music_id, user_id)
+
+
+@router.delete(
+    "/musics/{music_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["musics"]
+)
+def delete_music(
+    music_id: UUID,
+    user_id: CurrentUserId,
+    controller: Annotated[DeleteMusicController, Depends(get_delete_music_controller)],
+) -> None:
+    controller.handle(music_id, user_id)
 
 
 @router.post("/musics/separate", status_code=status.HTTP_202_ACCEPTED, tags=["musics"])

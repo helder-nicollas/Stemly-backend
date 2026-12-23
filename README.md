@@ -59,6 +59,8 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 - `GET /auth/me` mostra quem está logado, e `POST /auth/logout` sai da conta.
 - `GET /musics` lista as músicas com o andamento de cada uma.
 - `GET /musics/{music_id}` detalha uma música, com as separações e as faixas.
+- `DELETE /musics/{music_id}` apaga a música, as faixas e os arquivos, sem volta. Durante
+  a separação, responde 409 e não apaga.
 - `POST /musics/separate` recebe um arquivo `.mp3`, `.wav` ou `.flac` de até 100 MB,
   coloca o pedido na fila e responde na hora com o `separation_id`.
 - `GET /separations/{separation_id}` mostra o andamento: `queued`, `processing`,
@@ -101,6 +103,7 @@ app/
     get_profile/         dados de quem está logado
     list_musics/         lista as músicas do usuário
     get_music/           detalha uma música
+    delete_music/        apaga uma música e os arquivos
     separate_music/      recebe a música e publica o pedido na fila
     process_separation/  tarefa do worker: separa a música com o Demucs
     get_separation/      consulta o andamento

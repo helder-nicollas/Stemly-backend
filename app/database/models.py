@@ -66,7 +66,9 @@ class SeparationModel(Base):
     id: Mapped[UUID] = mapped_column(
         primary_key=True, server_default=func.gen_random_uuid()
     )
-    music_id: Mapped[UUID] = mapped_column(ForeignKey("tb_musics.id"), index=True)
+    music_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tb_musics.id", ondelete="CASCADE"), index=True
+    )
     model: Mapped[str]
     status: Mapped[str] = mapped_column(server_default="queued")
     error_message: Mapped[str | None]
@@ -82,7 +84,9 @@ class StemModel(Base):
     id: Mapped[UUID] = mapped_column(
         primary_key=True, server_default=func.gen_random_uuid()
     )
-    separation_id: Mapped[UUID] = mapped_column(ForeignKey("tb_separations.id"))
+    separation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tb_separations.id", ondelete="CASCADE")
+    )
     type: Mapped[str]
     file_path: Mapped[str]
     stream_path: Mapped[str]
