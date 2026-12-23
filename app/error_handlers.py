@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
 from app.features.delete_music.delete_music_use_case import MusicProcessingError
+from app.features.download_mix.download_mix_use_case import SilentMixError
 from app.features.get_music.get_music_use_case import MusicNotFoundError
 from app.features.get_separation.get_separation_use_case import SeparationNotFoundError
 from app.features.get_stem.get_stem_use_case import StemNotFoundError
@@ -46,6 +47,10 @@ APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
     ),
     SeparationNotFoundError: (HTTPStatus.NOT_FOUND, "Separação não encontrada"),
     StemNotFoundError: (HTTPStatus.NOT_FOUND, "Faixa não encontrada"),
+    SilentMixError: (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "Deixe pelo menos uma faixa com som",
+    ),
     EmailAlreadyUsedError: (HTTPStatus.CONFLICT, "Este e-mail já tem uma conta"),
     FileTooLargeError: (
         HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
@@ -76,6 +81,10 @@ VALIDATION_MESSAGES = {
     "string_too_long": "Use no máximo {max_length} caracteres",
     "string_type": "Deve ser um texto",
     "uuid_parsing": "Id inválido",
+    "float_parsing": "Deve ser um número",
+    "greater_than_equal": "O mínimo é {ge:g}",
+    "less_than_equal": "O máximo é {le:g}",
+    "extra_forbidden": "Campo desconhecido",
     "json_invalid": "JSON inválido",
 }
 

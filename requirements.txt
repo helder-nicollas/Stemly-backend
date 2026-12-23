@@ -9,6 +9,8 @@ fastapi[standard]==0.168.4
 demucs==4.1.0
 # O Demucs usa o NumPy, mas não o declara como dependência.
 numpy==2.5.5
+# Gera o MP3 da mixagem. O Demucs também o usa.
+lameenc==1.9.0
 
 # Banco de dados: ORM, migrations e driver do Postgres.
 sqlalchemy==2.1.10

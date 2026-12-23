@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Query, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
 from app.config import Settings
@@ -10,6 +10,13 @@ from app.database.session import SessionFactory
 from app.features.delete_music.delete_music_controller import DeleteMusicController
 from app.features.delete_music.delete_music_repository import SqlDeleteMusicRepository
 from app.features.delete_music.delete_music_use_case import DeleteMusicUseCase
+from app.features.download_mix.download_mix_controller import (
+    DownloadMixController,
+    DownloadMixRequest,
+)
+from app.features.download_mix.download_mix_repository import SqlDownloadMixRepository
+from app.features.download_mix.download_mix_use_case import DownloadMixUseCase
+from app.features.download_mix.lame_stem_mixer import LameStemMixer
 from app.features.get_music.get_music_controller import (
     GetMusicController,
     GetMusicResponse,
@@ -94,6 +101,16 @@ def get_get_separation_controller() -> GetSeparationController:
 def get_get_stem_controller() -> GetStemController:
     return GetStemController(
         GetStemUseCase(SqlGetStemRepository(SessionFactory), LocalMusicStorage())
+    )
+
+
+def get_download_mix_controller() -> DownloadMixController:
+    return DownloadMixController(
+        DownloadMixUseCase(
+            repository=SqlDownloadMixRepository(SessionFactory),
+            storage=LocalMusicStorage(),
+            mixer=LameStemMixer(),
+        )
     )
 
 
@@ -237,3 +254,18 @@ def get_stem(
     download: bool = False,
 ) -> FileResponse:
     return controller.handle(separation_id, type, user_id, download)
+
+
+@router.get(
+    "/separations/{separation_id}/mix",
+    response_class=Response,
+    responses={200: {"content": {"audio/mpeg": {}}}},
+    tags=["separations"],
+)
+def download_mix(
+    separation_id: UUID,
+    volumes: Annotated[DownloadMixRequest, Query()],
+    user_id: CurrentUserId,
+    controller: Annotated[DownloadMixController, Depends(get_download_mix_controller)],
+) -> Response:
+    return controller.handle(separation_id, user_id, volumes)

@@ -67,6 +67,8 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
   `completed` ou `failed`.
 - `GET /separations/{separation_id}/stems/{type}` toca uma faixa (`vocals`, `drums`,
   `bass` ou `other`) em MP3. Com `?download=true`, baixa a faixa em WAV.
+- `GET /separations/{separation_id}/mix?vocals=0&drums=0.5` baixa a música em MP3 com os
+  volumes pedidos, de 0 a 1. A faixa que não aparece no pedido fica em 1.
 
 As faixas ficam em `storage/<music_id>/<separation_id>/`.
 
@@ -108,6 +110,7 @@ app/
     process_separation/  tarefa do worker: separa a música com o Demucs
     get_separation/      consulta o andamento
     get_stem/            toca ou baixa uma faixa
+    download_mix/        mistura as faixas em um MP3
 ```
 
 Na API, uma requisição percorre `routes → controller → use_case → repository`. No
