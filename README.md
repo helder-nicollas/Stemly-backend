@@ -13,8 +13,8 @@ pip install -r requirements-dev.txt
 ```
 
 O `requirements.txt` instala o PyTorch para placa NVIDIA com CUDA 12.6. Em um
-computador sem placa NVIDIA, remova a linha `--extra-index-url` e troque a linha
-do PyTorch por `torch==2.14.1`.
+computador sem placa NVIDIA, remova a linha `--extra-index-url` e o final `+cu126`
+das linhas do `torch` e do `torchaudio`.
 
 ## Subir o banco e a fila
 
@@ -50,6 +50,20 @@ recarrega sozinho:
 celery -A app.celery_app worker --loglevel=INFO
 ```
 
+Na primeira música, o worker baixa os modelos do Demucs e do Beat This!. O segundo tem
+81 MB e vem de um servidor lento, então pode levar 20 minutos. Para baixar antes:
+
+```powershell
+python -c "from beat_this.inference import load_model; load_model()"
+```
+
+Para detectar as batidas das músicas separadas antes de existir o metrônomo, ou das que
+falharam, rode uma vez:
+
+```powershell
+python -m app.features.detect_beats.detect_missing_beats
+```
+
 A documentação interativa fica em http://127.0.0.1:8000/docs.
 
 Crie uma conta em `POST /auth/register` e entre em `POST /auth/login`. O login grava
@@ -58,7 +72,9 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 
 - `GET /auth/me` mostra quem está logado, e `POST /auth/logout` sai da conta.
 - `GET /musics` lista as músicas com o andamento de cada uma.
-- `GET /musics/{music_id}` detalha uma música, com as separações e as faixas.
+- `GET /musics/{music_id}` detalha uma música, com as separações e as faixas. Para o
+  metrônomo, `beats` traz o tempo de cada batida, em segundos, e `downbeats`, as que abrem
+  cada compasso. Os dois são `null` sem análise, e `[]` em uma música sem batida.
 - `DELETE /musics/{music_id}` apaga a música, as faixas e os arquivos, sem volta. Durante
   a separação, responde 409 e não apaga.
 - `POST /musics/separate` recebe um arquivo `.mp3`, `.wav` ou `.flac` de até 100 MB,
@@ -108,6 +124,7 @@ app/
     delete_music/        apaga uma música e os arquivos
     separate_music/      recebe a música e publica o pedido na fila
     process_separation/  tarefa do worker: separa a música com o Demucs
+    detect_beats/        detecta as batidas com o Beat This!, para o metrônomo
     get_separation/      consulta o andamento
     get_stem/            toca ou baixa uma faixa
     download_mix/        mistura as faixas em um MP3

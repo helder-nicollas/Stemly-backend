@@ -4,6 +4,8 @@ from pathlib import Path
 from typing import Protocol
 from uuid import UUID
 
+from app.features.detect_beats.detect_beats_use_case import OriginalMusic
+
 logger = logging.getLogger(__name__)
 
 
@@ -33,6 +35,10 @@ class AudioSeparator(Protocol):
     ) -> dict[str, StemFiles]: ...
 
 
+class BeatAnalysis(Protocol):
+    def execute(self, music: OriginalMusic) -> bool: ...
+
+
 class StemStorage(Protocol):
     def absolute(self, file_path: str) -> Path: ...
 
@@ -57,10 +63,12 @@ class ProcessSeparationUseCase:
         repository: ProcessSeparationRepository,
         storage: StemStorage,
         separator: AudioSeparator,
+        beat_analysis: BeatAnalysis,
     ) -> None:
         self._repository = repository
         self._storage = storage
         self._separator = separator
+        self._beat_analysis = beat_analysis
 
     def execute(self, separation_id: UUID) -> None:
         separation = self._repository.start(separation_id)
@@ -83,6 +91,12 @@ class ProcessSeparationUseCase:
             self._storage.delete_stems(separation.music_id, separation.id)
             self._repository.fail(separation.id, "Não foi possível separar a música")
             return
+
+        # Antes de concluir, para o metrônomo já existir quando a música ficar pronta.
+        # Se falhar, a separação continua valendo.
+        self._beat_analysis.execute(
+            OriginalMusic(id=separation.music_id, file_path=separation.original_path)
+        )
 
         self._repository.complete(
             separation.id,

@@ -26,6 +26,8 @@ class MusicDetails:
     original_filename: str
     duration_seconds: float
     created_at: datetime
+    beats: list[float] | None
+    downbeats: list[float] | None
     separations: list[MusicSeparation]
 
 

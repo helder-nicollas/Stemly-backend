@@ -2,8 +2,10 @@ from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    ARRAY,
     CheckConstraint,
     DateTime,
+    Double,
     ForeignKey,
     MetaData,
     Text,
@@ -51,6 +53,10 @@ class MusicModel(Base):
     original_filename: Mapped[str]
     file_path: Mapped[str]
     duration_seconds: Mapped[float]
+    # Tempos em segundos, para o metrônomo. NULL: ainda não analisada, ou a análise
+    # falhou. Lista vazia: analisada, mas sem batida.
+    beats: Mapped[list[float] | None] = mapped_column(ARRAY(Double))
+    downbeats: Mapped[list[float] | None] = mapped_column(ARRAY(Double))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

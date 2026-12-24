@@ -26,6 +26,9 @@ class GetMusicResponse(BaseModel):
     original_filename: str
     duration_seconds: float
     created_at: datetime
+    # Para o metrônomo. null: sem análise. Lista vazia: música sem batida.
+    beats: list[float] | None
+    downbeats: list[float] | None
     separations: list[MusicSeparationResponse]
 
 

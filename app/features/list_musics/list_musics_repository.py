@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, defer, sessionmaker
 
 from app.database.models import MusicModel, SeparationModel
 from app.features.list_musics.list_musics_use_case import MusicSummary
@@ -22,6 +22,11 @@ class SqlListMusicsRepository:
         with self._session_factory() as session:
             rows = session.execute(
                 select(MusicModel, latest_status)
+                .options(
+                    # São centenas de números que a lista não usa.
+                    defer(MusicModel.beats),
+                    defer(MusicModel.downbeats),
+                )
                 .where(MusicModel.user_id == user_id)
                 .order_by(MusicModel.created_at.desc())
             )

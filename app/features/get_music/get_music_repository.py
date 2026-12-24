@@ -41,6 +41,8 @@ class SqlGetMusicRepository:
                 original_filename=music.original_filename,
                 duration_seconds=music.duration_seconds,
                 created_at=music.created_at,
+                beats=music.beats,
+                downbeats=music.downbeats,
                 separations=[
                     MusicSeparation(
                         id=separation.id,
