@@ -12,9 +12,18 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 ```
 
-O `requirements.txt` instala o PyTorch para placa NVIDIA com CUDA 12.6. Em um
-computador sem placa NVIDIA, remova a linha `--extra-index-url` e o final `+cu126`
-das linhas do `torch` e do `torchaudio`.
+No Mac, o que muda é criar e ativar o ambiente:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+O `requirements.txt` escolhe o PyTorch pelo sistema: no Mac, a versão comum; no Windows
+e no Linux, a versão para placa NVIDIA com CUDA 12.6. Em um computador com Windows ou
+Linux sem placa NVIDIA, remova a linha `--extra-index-url` e o final `+cu126` das linhas
+do `torch` e do `torchaudio`.
 
 ## Subir o banco e a fila
 
