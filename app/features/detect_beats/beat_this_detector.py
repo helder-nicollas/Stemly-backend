@@ -1,11 +1,14 @@
+import os
 from pathlib import Path
 
+import certifi
 import numpy as np
 import sphn
 import torch
 from beat_this.inference import Audio2Frames
 from beat_this.model.postprocessor import Postprocessor
 
+from app.compute import run_on_best_device
 from app.features.detect_beats.detect_beats_use_case import Rhythm
 
 MODEL = "final0"
@@ -34,18 +37,14 @@ class BeatThisDetector:
     """
 
     def __init__(self) -> None:
-        self._model: Audio2Frames | None = None
+        self._models: dict[str, Audio2Frames] = {}
         self._pick_beats = Postprocessor(type="minimal", fps=MODEL_FPS)
 
     def detect(self, source: Path) -> Rhythm:
-        # Carrega só aqui: se o download do modelo falhar, a separação não é afetada.
-        if self._model is None:
-            # Na primeira vez, baixa o modelo (81 MB) para o cache do PyTorch.
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-            self._model = Audio2Frames(MODEL, device)
-
         audio, sample_rate = sphn.read(source)
-        beat_logits, downbeat_logits = self._model(audio.T, sample_rate)
+        beat_logits, downbeat_logits = run_on_best_device(
+            lambda device: self._load_model(device)(audio.T, sample_rate)
+        )
 
         period = _find_period(self._pick_beats(beat_logits, downbeat_logits)[0])
         if period is None:
@@ -55,6 +54,15 @@ class BeatThisDetector:
         bars = _find_bars(_to_scores(downbeat_logits)[frames])
         beats = (frames / FPS).round(3)
         return Rhythm(beats=beats.tolist(), downbeats=beats[bars].tolist())
+
+    def _load_model(self, device: str) -> Audio2Frames:
+        # Carrega só aqui: se o download do modelo falhar, a separação não é afetada.
+        if device not in self._models:
+            # O Python de alguns computadores não encontra os certificados do sistema.
+            os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+            # Na primeira vez, baixa o modelo (81 MB) para o cache do PyTorch.
+            self._models[device] = Audio2Frames(MODEL, device)
+        return self._models[device]
 
 
 def _to_scores(logits: torch.Tensor) -> np.ndarray:

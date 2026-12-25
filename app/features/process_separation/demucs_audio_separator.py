@@ -2,7 +2,9 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from demucs.api import Separator, save_audio
+from torch import Tensor
 
+from app.compute import run_on_best_device
 from app.features.process_separation.process_separation_use_case import StemFiles
 
 MP3_BITRATE = 192
@@ -18,7 +20,13 @@ class DemucsAudioSeparator:
         if model not in self._separators:
             self._separators[model] = Separator(model=model)
         separator = self._separators[model]
-        _, stems = separator.separate_audio_file(source)
+
+        def run(device: str) -> dict[str, Tensor]:
+            separator.update_parameter(device=device)
+            _, stems = separator.separate_audio_file(source)
+            return stems
+
+        stems = run_on_best_device(run)
 
         # Uma faixa pode passar do volume máximo do arquivo e distorcer. A redução é
         # a mesma para todas, para o equilíbrio entre elas continuar o da música.
