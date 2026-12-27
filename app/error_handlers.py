@@ -6,6 +6,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
+from app.features.change_time_signature.change_time_signature_use_case import (
+    RhythmNotAnalyzedError,
+)
 from app.features.delete_music.delete_music_use_case import MusicProcessingError
 from app.features.download_mix.download_mix_use_case import SilentMixError
 from app.features.get_music.get_music_use_case import MusicNotFoundError
@@ -44,6 +47,10 @@ APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
     MusicProcessingError: (
         HTTPStatus.CONFLICT,
         "Esta música está sendo separada. Espere terminar para apagar",
+    ),
+    RhythmNotAnalyzedError: (
+        HTTPStatus.CONFLICT,
+        "As batidas desta música ainda não foram analisadas",
     ),
     SeparationNotFoundError: (HTTPStatus.NOT_FOUND, "Separação não encontrada"),
     StemNotFoundError: (HTTPStatus.NOT_FOUND, "Faixa não encontrada"),

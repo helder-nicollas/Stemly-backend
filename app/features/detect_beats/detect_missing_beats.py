@@ -1,4 +1,4 @@
-"""Analisa as músicas que foram separadas antes de existir o metrônomo."""
+"""Analisa as músicas separadas antes de existir o metrônomo ou a fórmula."""
 
 import logging
 

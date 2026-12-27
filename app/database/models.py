@@ -57,6 +57,11 @@ class MusicModel(Base):
     # falhou. Lista vazia: analisada, mas sem batida.
     beats: Mapped[list[float] | None] = mapped_column(ARRAY(Double))
     downbeats: Mapped[list[float] | None] = mapped_column(ARRAY(Double))
+    # Uma nota para cada batida: o quanto ela parece abrir um compasso. Serve para achar
+    # os novos downbeats quando a pessoa corrige a fórmula.
+    downbeat_scores: Mapped[list[float] | None] = mapped_column(ARRAY(Double))
+    # A sugestão do detector ou a correção da pessoa, como "6/8".
+    time_signature: Mapped[str | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

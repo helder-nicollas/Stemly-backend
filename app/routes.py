@@ -7,6 +7,17 @@ from fastapi.responses import FileResponse
 from app.config import Settings
 from app.current_user import CurrentUserId, token_service
 from app.database.session import SessionFactory
+from app.features.change_time_signature.change_time_signature_controller import (
+    ChangeTimeSignatureController,
+    ChangeTimeSignatureRequest,
+    ChangeTimeSignatureResponse,
+)
+from app.features.change_time_signature.change_time_signature_repository import (
+    SqlChangeTimeSignatureRepository,
+)
+from app.features.change_time_signature.change_time_signature_use_case import (
+    ChangeTimeSignatureUseCase,
+)
 from app.features.delete_music.delete_music_controller import DeleteMusicController
 from app.features.delete_music.delete_music_repository import SqlDeleteMusicRepository
 from app.features.delete_music.delete_music_use_case import DeleteMusicUseCase
@@ -147,6 +158,12 @@ def get_get_music_controller() -> GetMusicController:
     return GetMusicController(GetMusicUseCase(SqlGetMusicRepository(SessionFactory)))
 
 
+def get_change_time_signature_controller() -> ChangeTimeSignatureController:
+    return ChangeTimeSignatureController(
+        ChangeTimeSignatureUseCase(SqlChangeTimeSignatureRepository(SessionFactory))
+    )
+
+
 def get_delete_music_controller() -> DeleteMusicController:
     return DeleteMusicController(
         DeleteMusicUseCase(
@@ -205,6 +222,18 @@ def get_music(
     controller: Annotated[GetMusicController, Depends(get_get_music_controller)],
 ) -> GetMusicResponse:
     return controller.handle(music_id, user_id)
+
+
+@router.put("/musics/{music_id}/time-signature", tags=["musics"])
+def change_time_signature(
+    music_id: UUID,
+    body: ChangeTimeSignatureRequest,
+    user_id: CurrentUserId,
+    controller: Annotated[
+        ChangeTimeSignatureController, Depends(get_change_time_signature_controller)
+    ],
+) -> ChangeTimeSignatureResponse:
+    return controller.handle(music_id, user_id, body)
 
 
 @router.delete(

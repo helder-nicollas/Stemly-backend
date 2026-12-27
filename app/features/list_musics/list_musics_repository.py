@@ -26,6 +26,7 @@ class SqlListMusicsRepository:
                     # São centenas de números que a lista não usa.
                     defer(MusicModel.beats),
                     defer(MusicModel.downbeats),
+                    defer(MusicModel.downbeat_scores),
                 )
                 .where(MusicModel.user_id == user_id)
                 .order_by(MusicModel.created_at.desc())

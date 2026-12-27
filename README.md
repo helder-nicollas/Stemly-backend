@@ -66,8 +66,8 @@ Na primeira música, o worker baixa os modelos do Demucs e do Beat This!. O segu
 python -c "from beat_this.inference import load_model; load_model()"
 ```
 
-Para detectar as batidas das músicas separadas antes de existir o metrônomo, ou das que
-falharam, rode uma vez:
+Para detectar as batidas das músicas separadas antes de existir o metrônomo ou a fórmula
+de compasso, ou das que falharam, rode uma vez:
 
 ```powershell
 python -m app.features.detect_beats.detect_missing_beats
@@ -84,6 +84,9 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 - `GET /musics/{music_id}` detalha uma música, com as separações e as faixas. Para o
   metrônomo, `beats` traz o tempo de cada batida, em segundos, e `downbeats`, as que abrem
   cada compasso. Os dois são `null` sem análise, e `[]` em uma música sem batida.
+  `time_signature` é a fórmula de compasso, como `6/8`.
+- `PUT /musics/{music_id}/time-signature` corrige a fórmula sugerida e devolve os novos
+  `downbeats`. Aceita 2/4, 3/4, 4/4, 5/4, 6/4, 6/8, 7/8 e 12/8.
 - `DELETE /musics/{music_id}` apaga a música, as faixas e os arquivos, sem volta. Durante
   a separação, responde 409 e não apaga.
 - `POST /musics/separate` recebe um arquivo `.mp3`, `.wav` ou `.flac` de até 100 MB,
@@ -100,6 +103,28 @@ As faixas ficam em `storage/<music_id>/<separation_id>/`.
 Todo erro responde `{"detail": "mensagem"}`. Os de validação trazem também uma lista
 `errors`, com `field` e `message`. As mensagens e os status ficam em
 `app/error_handlers.py`.
+
+## Fórmula de compasso
+
+O detector dá a cada batida uma nota de 0 a 1: o quanto ela parece abrir um compasso.
+Em um 4/4, as notas ficam mais ou menos assim:
+
+```text
+batida   1    2    3    4    1    2    3    4
+nota    0.9  0.1  0.2  0.1  0.8  0.1  0.2  0.1
+```
+
+A nota alta volta a cada 4 batidas, então o Stemly sugere 4/4. Duas colunas de
+`tb_musics` guardam isso:
+
+- `time_signature`: a fórmula em uso, sugerida ou corrigida pela pessoa.
+- `downbeat_scores`: as notas. Quando a pessoa corrige a fórmula, a API usa as notas para
+  achar onde cai o tempo 1, sem rodar o modelo de IA de novo.
+
+Seis batidas por compasso viram 6/8 a partir de 120 BPM, e 6/4 abaixo disso.
+
+Limites conhecidos: há uma só fórmula por música. Um 6/8 sentido em 2 pode sair como 2/4,
+e um 12/8, como 4/4.
 
 ## Verificar o código
 
@@ -130,6 +155,7 @@ app/
     get_profile/         dados de quem está logado
     list_musics/         lista as músicas do usuário
     get_music/           detalha uma música
+    change_time_signature/  corrige a fórmula de compasso
     delete_music/        apaga uma música e os arquivos
     separate_music/      recebe a música e publica o pedido na fila
     process_separation/  tarefa do worker: separa a música com o Demucs

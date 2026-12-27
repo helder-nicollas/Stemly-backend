@@ -1,19 +1,24 @@
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 from uuid import UUID
+
+from app.features.detect_beats.time_signature import TimeSignature
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class Rhythm:
-    """Tempos em segundos. As duas listas ficam vazias em uma música sem batida."""
+    """Tempos em segundos. Em uma música sem batida, tudo fica vazio."""
 
-    beats: list[float]
+    beats: list[float] = field(default_factory=list)
     # As batidas que abrem cada compasso. Todas também estão em beats.
-    downbeats: list[float]
+    downbeats: list[float] = field(default_factory=list)
+    # Uma nota de 0 a 1 para cada batida: o quanto ela parece abrir um compasso.
+    downbeat_scores: list[float] = field(default_factory=list)
+    time_signature: TimeSignature | None = None
 
 
 @dataclass(frozen=True)

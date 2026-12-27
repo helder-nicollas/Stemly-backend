@@ -10,6 +10,7 @@ from beat_this.model.postprocessor import Postprocessor
 
 from app.compute import run_on_best_device
 from app.features.detect_beats.detect_beats_use_case import Rhythm
+from app.features.detect_beats.time_signature import find_downbeats, suggest
 
 MODEL = "final0"
 MODEL_FPS = 50
@@ -22,18 +23,23 @@ REGULAR = 0.12
 # Com menos batidas regulares seguidas do que isto, não há um andamento confiável.
 MIN_REGULAR_BEATS = 8
 
+# Um trecho em outro andamento precisa durar estas batidas para valer.
+MIN_TEMPO_BEATS = 48
+# Dois andamentos a menos de 4% um do outro contam como o mesmo.
+SAME_TEMPO = 0.04
+# Cada batida pode vir até 25% antes ou 30% depois do esperado.
+EARLIEST, LATEST = 0.75, 1.3
+
 # Quanto pesa manter o andamento, em relação a seguir cada batida do modelo.
 TEMPO_WEIGHT = 40
-BEATS_PER_BAR = range(2, 8)
-# Quantas notas altas de início de compasso valem uma mudança na contagem.
-RECOUNT_COST = 4
 
 
 class BeatThisDetector:
     """
     O modelo Beat This! acerta onde o ritmo é claro, mas pula batidas em trechos calmos.
     Por isso, as notas que ele dá a cada instante passam por um segundo passo, que
-    procura a sequência de batidas com boas notas e andamento contínuo.
+    procura a sequência de batidas com boas notas e andamento contínuo. O andamento pode
+    mudar no meio da música, então cada instante tem o seu.
     """
 
     def __init__(self) -> None:
@@ -46,14 +52,23 @@ class BeatThisDetector:
             lambda device: self._load_model(device)(audio.T, sample_rate)
         )
 
-        period = _find_period(self._pick_beats(beat_logits, downbeat_logits)[0])
+        raw_beats = self._pick_beats(beat_logits, downbeat_logits)[0]
+        period = _find_period(raw_beats)
         if period is None:
-            return Rhythm(beats=[], downbeats=[])
+            return Rhythm()
 
-        frames = _track(_to_scores(beat_logits), period * FPS)
-        bars = _find_bars(_to_scores(downbeat_logits)[frames])
+        scores = _to_scores(beat_logits)
+        frames = _track(scores, _find_local_periods(raw_beats, period, len(scores)))
         beats = (frames / FPS).round(3)
-        return Rhythm(beats=beats.tolist(), downbeats=beats[bars].tolist())
+        downbeat_scores = _to_scores(downbeat_logits)[frames].round(3)
+        signature = suggest(beats, downbeat_scores)
+        downbeats = find_downbeats(beats, downbeat_scores, signature)
+        return Rhythm(
+            beats=beats.tolist(),
+            downbeats=downbeats.tolist(),
+            downbeat_scores=downbeat_scores.tolist(),
+            time_signature=signature,
+        )
 
     def _load_model(self, device: str) -> Audio2Frames:
         # Carrega só aqui: se o download do modelo falhar, a separação não é afetada.
@@ -87,64 +102,62 @@ def _find_period(beats: np.ndarray) -> float | None:
     return float(np.polyfit(np.arange(len(run)), run, 1)[0])
 
 
-def _track(scores: np.ndarray, period: float) -> np.ndarray:
+def _find_local_periods(beats: np.ndarray, main: float, length: int) -> np.ndarray:
+    """
+    Quantos instantes de 5 ms separam as batidas, em cada ponto da música. Vale o
+    andamento principal, menos nos trechos longos e regulares que seguem outro.
+    """
+    periods = np.full(length, main * FPS)
+    gaps = np.diff(beats)
+    local = np.array([np.median(gaps[max(0, i - 8) : i + 9]) for i in range(len(gaps))])
+    # O dobro e a metade são o mesmo pulso, contado de outro jeito.
+    for ratio in (0.5, 1, 2):
+        local[np.abs(local / (main * ratio) - 1) < 2 * SAME_TEMPO] = main
+
+    start = 0
+    while start < len(gaps):
+        is_other = np.abs(local[start:] / local[start] - 1) >= SAME_TEMPO
+        end = start + int(is_other.argmax()) if is_other.any() else len(gaps)
+        is_regular = np.abs(gaps[start:end] / local[start] - 1) < REGULAR
+        if (
+            local[start] != main
+            and end - start >= MIN_TEMPO_BEATS
+            and is_regular.mean() > 0.8
+        ):
+            run = beats[start:end]
+            first = 0 if start == 0 else int(beats[start] * FPS)
+            period = np.polyfit(np.arange(len(run)), run, 1)[0]
+            periods[first : int(beats[end] * FPS)] = period * FPS
+        start = end
+    return periods
+
+
+def _track(scores: np.ndarray, periods: np.ndarray) -> np.ndarray:
     """
     Programação dinâmica: para cada instante, guarda a melhor sequência de batidas que
     termina nele. No fim, percorre o caminho de volta a partir do melhor final.
     """
-    gaps = np.arange(int(0.75 * period), int(1.3 * period) + 1)
-    cost = TEMPO_WEIGHT * np.log(gaps / period) ** 2
+    gaps = np.arange(int(EARLIEST * periods.min()), int(LATEST * periods.max()) + 1)
+    costs = {
+        period: np.where(
+            (gaps >= int(EARLIEST * period)) & (gaps <= int(LATEST * period)),
+            TEMPO_WEIGHT * np.log(gaps / period) ** 2,
+            np.inf,
+        )
+        for period in np.unique(periods)
+    }
     total = scores.copy()
     previous = np.full(len(scores), -1)
     for frame in range(gaps[-1], len(scores)):
-        options = total[frame - gaps] - cost
+        options = total[frame - gaps] - costs[periods[frame]]
         best = options.argmax()
         total[frame] += options[best]
         previous[frame] = frame - gaps[best]
 
-    last = max(len(total) - round(period), 0)
+    last = max(len(total) - round(periods[-1]), 0)
     frame = last + int(total[last:].argmax())
     path = []
     while frame >= 0:
         path.append(frame)
         frame = previous[frame]
     return np.array(path[::-1])
-
-
-def _find_bars(scores: np.ndarray) -> np.ndarray:
-    """
-    Testa compassos de 2 a 7 batidas. No certo, uma posição tem nota alta, e todas as
-    outras têm nota baixa. Devolve quais batidas abrem um compasso.
-    """
-    contrasts = {}
-    for size in BEATS_PER_BAR:
-        means = [scores[start::size].mean() for start in range(size)]
-        second, first = np.sort(means)[-2:]
-        contrasts[size] = first - second
-    return _align_bars(scores, max(contrasts, key=lambda size: contrasts[size]))
-
-
-def _align_bars(scores: np.ndarray, size: int) -> np.ndarray:
-    """
-    Algoritmo de Viterbi: acha a melhor posição de cada batida no compasso. Mudar a
-    contagem no meio tem um custo, que só compensa quando várias notas a contradizem.
-    """
-    gains = scores - scores.mean()
-    total = np.zeros(size)
-    origins = np.zeros((len(scores), size), dtype=int)
-    for beat, gain in enumerate(gains):
-        # A posição 0 é o começo do compasso. O normal é avançar uma posição.
-        advanced = np.roll(total, 1)
-        best = int(total.argmax())
-        restarts = total[best] - RECOUNT_COST > advanced
-        origins[beat] = np.where(restarts, best, np.roll(np.arange(size), 1))
-        total = np.where(restarts, total[best] - RECOUNT_COST, advanced)
-        total[0] += gain
-
-    position = int(total.argmax())
-    downbeats = []
-    for beat in range(len(scores) - 1, -1, -1):
-        if position == 0:
-            downbeats.append(beat)
-        position = origins[beat][position]
-    return np.array(downbeats[::-1])
