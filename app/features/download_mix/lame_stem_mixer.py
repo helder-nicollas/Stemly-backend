@@ -1,10 +1,10 @@
-import wave
 from collections.abc import Iterator
 from contextlib import ExitStack
 from pathlib import Path
 
 import lameenc
 import numpy as np
+from soundfile import SoundFile
 
 BITRATE = 192
 # De 0 (mais lento) a 9. O padrão leva o dobro do tempo com um resultado equivalente.
@@ -24,13 +24,13 @@ class LameStemMixer:
         )
         scale = min(INT16_MAX / peak, 1) if peak else 1
 
-        with wave.open(str(next(iter(volumes)))) as file:
+        with SoundFile(next(iter(volumes))) as file:
             encoder = lameenc.Encoder()
             encoder.silence()
             encoder.set_bit_rate(BITRATE)
             encoder.set_quality(ENCODER_QUALITY)
-            encoder.set_in_sample_rate(file.getframerate())
-            encoder.set_channels(file.getnchannels())
+            encoder.set_in_sample_rate(file.samplerate)
+            encoder.set_channels(file.channels)
 
         mp3 = bytearray()
         for block in self._blocks(volumes):
@@ -41,14 +41,13 @@ class LameStemMixer:
     def _blocks(volumes: dict[Path, float]) -> Iterator[np.ndarray]:
         with ExitStack() as stack:
             stems = [
-                (stack.enter_context(wave.open(str(path))), volume)
+                (stack.enter_context(SoundFile(path)), volume)
                 for path, volume in volumes.items()
             ]
             while True:
                 # As faixas têm o mesmo tamanho: todas acabam no mesmo bloco.
                 blocks = [
-                    np.frombuffer(file.readframes(BLOCK_FRAMES), "<i2")
-                    * np.float32(volume)
+                    file.read(BLOCK_FRAMES, dtype="int16") * np.float32(volume)
                     for file, volume in stems
                 ]
                 if not blocks[0].size:

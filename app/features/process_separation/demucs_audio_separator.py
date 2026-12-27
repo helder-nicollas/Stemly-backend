@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import soundfile
 from demucs.api import Separator, save_audio
 from torch import Tensor
 
@@ -35,10 +36,16 @@ class DemucsAudioSeparator:
 
         def save(name: str) -> StemFiles:
             files = StemFiles(
-                download=output_dir / f"{name}.wav", stream=output_dir / f"{name}.mp3"
+                download=output_dir / f"{name}.flac", stream=output_dir / f"{name}.mp3"
             )
             audio = stems[name] * scale
-            save_audio(audio, files.download, separator.samplerate, clip="none")
+            # O mesmo som de um WAV de 16 bits, em pouco mais de um terço do espaço.
+            soundfile.write(
+                files.download,
+                audio.T.cpu().numpy(),
+                separator.samplerate,
+                subtype="PCM_16",
+            )
             save_audio(
                 audio,
                 files.stream,

@@ -100,7 +100,8 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 - `GET /separations/{separation_id}` mostra o andamento: `queued`, `processing`,
   `completed` ou `failed`.
 - `GET /separations/{separation_id}/stems/{type}` toca uma faixa (`vocals`, `drums`,
-  `bass` ou `other`) em MP3. Com `?download=true`, baixa a faixa em WAV.
+  `bass` ou `other`) em MP3. Com `?download=true`, baixa a faixa em WAV, convertida do FLAC
+  durante o envio.
 - `GET /separations/{separation_id}/mix?vocals=0&drums=0.5` baixa a música em MP3 com os
   volumes pedidos, de 0 a 1. A faixa que não aparece no pedido fica em 1.
 
@@ -127,9 +128,13 @@ python -m app.music_storage.copy_to_bucket
 
 Depois troque a opção e reinicie a API e o worker, para os dois usarem o mesmo lugar.
 
-No bucket, que é privado, a rota da faixa confere o dono da música e redireciona para uma
-presigned URL, um link que vale por 5 minutos. O navegador baixa direto do bucket. O bucket
-precisa aceitar pedidos da página (CORS): no MinIO, isso vem da `FRONTEND_URL`.
+Cada faixa é guardada em dois formatos: MP3, para tocar, e FLAC, para baixar e exportar. O
+FLAC tem o mesmo som de um WAV de 16 bits, em pouco mais de um terço do espaço.
+
+O bucket é privado. A rota que toca a faixa confere o dono da música e redireciona para uma
+presigned URL, um link que vale por 5 minutos, e o navegador busca o MP3 direto do bucket. O
+bucket precisa aceitar pedidos da página (CORS): no MinIO, isso vem da `FRONTEND_URL`. Só o
+download em WAV passa pela API, porque ela converte o FLAC durante o envio.
 
 A página http://127.0.0.1:9101 mostra os arquivos. Entre com a `S3_ACCESS_KEY` e a
 `S3_SECRET_KEY`.
@@ -195,7 +200,7 @@ app/
     process_separation/  tarefa do worker: separa a música com o Demucs
     detect_beats/        detecta as batidas com o Beat This!, para o metrônomo
     get_separation/      consulta o andamento
-    get_stem/            toca ou baixa uma faixa
+    get_stem/            toca uma faixa ou a baixa em WAV
     download_mix/        mistura as faixas em um MP3
 ```
 

@@ -3,7 +3,6 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import BinaryIO
-from urllib.parse import quote
 from uuid import UUID
 
 import boto3
@@ -86,15 +85,12 @@ class S3MusicStorage:
                 self._client.download_file(self._bucket, file_path, str(path))
             yield path
 
-    def locate(self, file_path: str, download_name: str | None) -> str:
+    def locate(self, file_path: str) -> str:
         """Uma presigned URL. Quem tiver o link baixa o arquivo até ele vencer."""
-        params = {"Bucket": self._bucket, "Key": file_path}
-        if download_name:
-            params["ResponseContentDisposition"] = (
-                f"attachment; filename*=utf-8''{quote(download_name, safe='')}"
-            )
         return self._client.generate_presigned_url(
-            "get_object", Params=params, ExpiresIn=LINK_SECONDS
+            "get_object",
+            Params={"Bucket": self._bucket, "Key": file_path},
+            ExpiresIn=LINK_SECONDS,
         )
 
     def music_size(self, music_id: UUID) -> int:

@@ -32,7 +32,7 @@ class LocalMusicStorage:
         """O arquivo já está neste computador, então não há o que copiar."""
         yield self._existing(file_path)
 
-    def locate(self, file_path: str, download_name: str | None) -> Path:
+    def locate(self, file_path: str) -> Path:
         return self._existing(file_path)
 
     def music_size(self, music_id: UUID) -> int:

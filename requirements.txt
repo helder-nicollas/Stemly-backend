@@ -22,6 +22,9 @@ certifi==2026.11.20
 # Gera o MP3 da mixagem. O Demucs também o usa.
 lameenc==1.9.0
 
+# Grava as faixas em FLAC e as lê de volta, para baixar em WAV e para a mixagem.
+soundfile==0.14.0
+
 # Banco de dados: ORM, migrations e driver do Postgres.
 sqlalchemy==2.1.10
 alembic==1.20.1

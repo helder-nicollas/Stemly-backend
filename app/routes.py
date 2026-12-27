@@ -69,6 +69,7 @@ from app.features.get_separation.get_separation_use_case import GetSeparationUse
 from app.features.get_stem.get_stem_controller import GetStemController
 from app.features.get_stem.get_stem_repository import SqlGetStemRepository
 from app.features.get_stem.get_stem_use_case import GetStemUseCase
+from app.features.get_stem.soundfile_wav_converter import SoundFileWavConverter
 from app.features.list_musics.list_musics_controller import (
     ListMusicsController,
     MusicSummaryResponse,
@@ -138,7 +139,11 @@ def get_get_separation_controller() -> GetSeparationController:
 
 def get_get_stem_controller() -> GetStemController:
     return GetStemController(
-        GetStemUseCase(SqlGetStemRepository(SessionFactory), get_music_storage())
+        GetStemUseCase(
+            repository=SqlGetStemRepository(SessionFactory),
+            storage=get_music_storage(),
+            converter=SoundFileWavConverter(),
+        )
     )
 
 
@@ -362,7 +367,7 @@ def get_separation(
     response_class=Response,
     responses={
         200: {"content": {"audio/mpeg": {}, "audio/wav": {}}},
-        307: {"description": "Leva para o link temporário do arquivo no bucket"},
+        307: {"description": "Leva para o link temporário do MP3 no bucket"},
     },
     tags=["separations"],
 )
