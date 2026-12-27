@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -11,6 +12,7 @@ class GetProfileResponse(BaseModel):
     id: UUID
     name: str
     email: str
+    created_at: datetime
 
 
 class GetProfileController:

@@ -1,4 +1,5 @@
 import shutil
+from contextlib import suppress
 from pathlib import Path
 from typing import BinaryIO
 from uuid import UUID
@@ -26,6 +27,16 @@ class LocalMusicStorage:
         folder = self._root / str(music_id) / str(separation_id)
         folder.mkdir(parents=True, exist_ok=True)
         return folder
+
+    def music_size(self, music_id: UUID) -> int:
+        """Soma, em bytes, o original e as faixas."""
+        total = 0
+        for path in (self._root / str(music_id)).rglob("*"):
+            # Um arquivo pode ser apagado durante a conta.
+            with suppress(FileNotFoundError):
+                if path.is_file():
+                    total += path.stat().st_size
+        return total
 
     def delete_music(self, music_id: UUID) -> None:
         shutil.rmtree(self._root / str(music_id))

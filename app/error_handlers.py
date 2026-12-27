@@ -9,6 +9,10 @@ from starlette.exceptions import HTTPException
 from app.features.change_time_signature.change_time_signature_use_case import (
     RhythmNotAnalyzedError,
 )
+from app.features.delete_account.delete_account_use_case import (
+    AccountProcessingError,
+    WrongPasswordError,
+)
 from app.features.delete_music.delete_music_use_case import MusicProcessingError
 from app.features.download_mix.download_mix_use_case import SilentMixError
 from app.features.get_music.get_music_use_case import MusicNotFoundError
@@ -48,6 +52,11 @@ APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
         HTTPStatus.CONFLICT,
         "Esta música está sendo separada. Espere terminar para apagar",
     ),
+    WrongPasswordError: (HTTPStatus.UNPROCESSABLE_ENTITY, "Senha incorreta"),
+    AccountProcessingError: (
+        HTTPStatus.CONFLICT,
+        "Uma música está sendo separada. Espere terminar para apagar a conta",
+    ),
     RhythmNotAnalyzedError: (
         HTTPStatus.CONFLICT,
         "As batidas desta música ainda não foram analisadas",
@@ -76,6 +85,9 @@ APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
         "A fila está fora do ar. Tente de novo em instantes",
     ),
 }
+
+# Erros que a tela mostra em um campo do formulário.
+ERROR_FIELDS: dict[type[Exception], str] = {WrongPasswordError: "password"}
 
 FRAMEWORK_MESSAGES = {
     HTTPStatus.NOT_FOUND: "Rota não encontrada",
@@ -108,7 +120,9 @@ def error_response(
 
 def handle_app_error(_: Request, error: Exception) -> JSONResponse:
     status, detail = APP_ERRORS[type(error)]
-    return error_response(status, detail)
+    field = ERROR_FIELDS.get(type(error))
+    errors = [FieldError(field=field, message=detail)] if field else None
+    return error_response(status, detail, errors)
 
 
 def handle_http_error(_: Request, error: HTTPException) -> JSONResponse:

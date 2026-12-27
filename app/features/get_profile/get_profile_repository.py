@@ -13,4 +13,9 @@ class SqlGetProfileRepository:
     def get(self, user_id: UUID) -> Profile:
         with self._session_factory() as session:
             user = session.get_one(UserModel, user_id)
-            return Profile(id=user.id, name=user.name, email=user.email)
+            return Profile(
+                id=user.id,
+                name=user.name,
+                email=user.email,
+                created_at=user.created_at,
+            )

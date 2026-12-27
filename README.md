@@ -80,6 +80,10 @@ um token JWT em um cookie HttpOnly, que o navegador envia sozinho por 1 dia. As
 rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 
 - `GET /auth/me` mostra quem está logado, e `POST /auth/logout` sai da conta.
+- `PATCH /account` troca o nome e devolve o usuário, como em `/auth/me`.
+- `GET /account/usage` conta as músicas e soma o tamanho dos arquivos, em bytes.
+- `POST /account/delete` apaga a conta, as músicas e os arquivos, sem volta. Pede a senha, e
+  responde 422 se ela estiver errada. Durante uma separação, responde 409 e não apaga.
 - `GET /musics` lista as músicas com o andamento de cada uma.
 - `GET /musics/{music_id}` detalha uma música, com as separações e as faixas. Para o
   metrônomo, `beats` traz o tempo de cada batida, em segundos, e `downbeats`, as que abrem
@@ -145,6 +149,7 @@ app/
   celery_app.py          configuração da fila
   config.py              lê as configurações do .env
   error_handlers.py      transforma cada erro em resposta HTTP
+  access_token_cookie.py  grava e apaga o cookie de login
   current_user.py        descobre o usuário logado pelo cookie
   security.py            hash de senha e token JWT
   music_storage.py       guarda os áudios em storage/
@@ -153,6 +158,9 @@ app/
     register_user/       cadastro
     login_user/          login e logout
     get_profile/         dados de quem está logado
+    update_profile/      troca o nome
+    get_account_usage/   conta as músicas e o espaço usado
+    delete_account/      apaga a conta, as músicas e os arquivos
     list_musics/         lista as músicas do usuário
     get_music/           detalha uma música
     change_time_signature/  corrige a fórmula de compasso

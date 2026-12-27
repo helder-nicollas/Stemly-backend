@@ -5,12 +5,11 @@ from fastapi import Depends
 from fastapi.security import APIKeyCookie
 from sqlalchemy import select
 
+from app.access_token_cookie import ACCESS_TOKEN_COOKIE
 from app.config import Settings
 from app.database.models import UserModel
 from app.database.session import SessionFactory
 from app.security import InvalidTokenError, JwtTokenService
-
-ACCESS_TOKEN_COOKIE = "access_token"
 
 token_service = JwtTokenService(Settings().jwt_secret)
 cookie_scheme = APIKeyCookie(name=ACCESS_TOKEN_COOKIE, auto_error=False)

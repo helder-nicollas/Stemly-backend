@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response, UploadFile, status
 from fastapi.responses import FileResponse
 
+from app.access_token_cookie import AccessTokenCookie
 from app.config import Settings
 from app.current_user import CurrentUserId, token_service
 from app.database.session import SessionFactory
@@ -18,6 +19,14 @@ from app.features.change_time_signature.change_time_signature_repository import 
 from app.features.change_time_signature.change_time_signature_use_case import (
     ChangeTimeSignatureUseCase,
 )
+from app.features.delete_account.delete_account_controller import (
+    DeleteAccountController,
+    DeleteAccountRequest,
+)
+from app.features.delete_account.delete_account_repository import (
+    SqlDeleteAccountRepository,
+)
+from app.features.delete_account.delete_account_use_case import DeleteAccountUseCase
 from app.features.delete_music.delete_music_controller import DeleteMusicController
 from app.features.delete_music.delete_music_repository import SqlDeleteMusicRepository
 from app.features.delete_music.delete_music_use_case import DeleteMusicUseCase
@@ -28,6 +37,16 @@ from app.features.download_mix.download_mix_controller import (
 from app.features.download_mix.download_mix_repository import SqlDownloadMixRepository
 from app.features.download_mix.download_mix_use_case import DownloadMixUseCase
 from app.features.download_mix.lame_stem_mixer import LameStemMixer
+from app.features.get_account_usage.get_account_usage_controller import (
+    GetAccountUsageController,
+    GetAccountUsageResponse,
+)
+from app.features.get_account_usage.get_account_usage_repository import (
+    SqlGetAccountUsageRepository,
+)
+from app.features.get_account_usage.get_account_usage_use_case import (
+    GetAccountUsageUseCase,
+)
 from app.features.get_music.get_music_controller import (
     GetMusicController,
     GetMusicResponse,
@@ -84,12 +103,21 @@ from app.features.separate_music.separate_music_repository import (
 )
 from app.features.separate_music.separate_music_use_case import SeparateMusicUseCase
 from app.features.separate_music.sphn_audio_inspector import SphnAudioInspector
+from app.features.update_profile.update_profile_controller import (
+    UpdateProfileController,
+    UpdateProfileRequest,
+)
+from app.features.update_profile.update_profile_repository import (
+    SqlUpdateProfileRepository,
+)
+from app.features.update_profile.update_profile_use_case import UpdateProfileUseCase
 from app.music_storage import LocalMusicStorage
 from app.security import Argon2PasswordHasher
 
 router = APIRouter()
 
 password_hasher = Argon2PasswordHasher()
+access_token_cookie = AccessTokenCookie(secure=Settings().cookie_secure)
 
 
 def get_separate_music_controller() -> SeparateMusicController:
@@ -138,13 +166,38 @@ def get_login_user_controller() -> LoginUserController:
             verifier=password_hasher,
             tokens=token_service,
         ),
-        cookie_secure=Settings().cookie_secure,
+        cookie=access_token_cookie,
     )
 
 
 def get_get_profile_controller() -> GetProfileController:
     return GetProfileController(
         GetProfileUseCase(SqlGetProfileRepository(SessionFactory))
+    )
+
+
+def get_update_profile_controller() -> UpdateProfileController:
+    return UpdateProfileController(
+        UpdateProfileUseCase(SqlUpdateProfileRepository(SessionFactory))
+    )
+
+
+def get_get_account_usage_controller() -> GetAccountUsageController:
+    return GetAccountUsageController(
+        GetAccountUsageUseCase(
+            SqlGetAccountUsageRepository(SessionFactory), LocalMusicStorage()
+        )
+    )
+
+
+def get_delete_account_controller() -> DeleteAccountController:
+    return DeleteAccountController(
+        DeleteAccountUseCase(
+            repository=SqlDeleteAccountRepository(SessionFactory),
+            verifier=password_hasher,
+            storage=LocalMusicStorage(),
+        ),
+        cookie=access_token_cookie,
     )
 
 
@@ -205,6 +258,42 @@ def get_profile(
     controller: Annotated[GetProfileController, Depends(get_get_profile_controller)],
 ) -> GetProfileResponse:
     return controller.handle(user_id)
+
+
+@router.patch("/account", tags=["account"])
+def update_profile(
+    body: UpdateProfileRequest,
+    user_id: CurrentUserId,
+    controller: Annotated[
+        UpdateProfileController, Depends(get_update_profile_controller)
+    ],
+) -> GetProfileResponse:
+    return controller.handle(user_id, body)
+
+
+@router.get("/account/usage", tags=["account"])
+def get_account_usage(
+    user_id: CurrentUserId,
+    controller: Annotated[
+        GetAccountUsageController, Depends(get_get_account_usage_controller)
+    ],
+) -> GetAccountUsageResponse:
+    return controller.handle(user_id)
+
+
+# POST, e não DELETE: a senha vai no corpo, que alguns proxies descartam em um DELETE.
+@router.post(
+    "/account/delete", status_code=status.HTTP_204_NO_CONTENT, tags=["account"]
+)
+def delete_account(
+    body: DeleteAccountRequest,
+    user_id: CurrentUserId,
+    response: Response,
+    controller: Annotated[
+        DeleteAccountController, Depends(get_delete_account_controller)
+    ],
+) -> None:
+    controller.handle(user_id, body, response)
 
 
 @router.get("/musics", tags=["musics"])

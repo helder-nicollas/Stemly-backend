@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -8,6 +9,7 @@ class Profile:
     id: UUID
     name: str
     email: str
+    created_at: datetime
 
 
 class GetProfileRepository(Protocol):
