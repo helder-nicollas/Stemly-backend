@@ -5,7 +5,10 @@ from app.config import Settings
 celery_app = Celery(
     "stemly",
     broker=Settings().redis_url,
-    include=["app.features.process_separation.process_separation_task"],
+    include=[
+        "app.features.process_separation.process_separation_task",
+        "app.mailer.send_test_email",
+    ],
 )
 
 celery_app.conf.update(

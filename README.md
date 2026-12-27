@@ -25,11 +25,11 @@ e no Linux, a versão para placa NVIDIA com CUDA 12.6. Em um computador com Wind
 Linux sem placa NVIDIA, remova a linha `--extra-index-url` e o final `+cu126` das linhas
 do `torch` e do `torchaudio`.
 
-## Subir o banco, a fila e o MinIO
+## Subir o banco, a fila, o MinIO e o MailHog
 
 Requer o Docker Desktop aberto. Copie `.env.example` para `.env` e preencha as senhas e o
-`JWT_SECRET`. Depois, com o `.venv` ativado, suba o Postgres, o Redis e o MinIO, crie as
-tabelas e o bucket dos áudios:
+`JWT_SECRET`. Depois, com o `.venv` ativado, suba os serviços, crie as tabelas e o
+bucket dos áudios:
 
 ```powershell
 docker compose up -d --wait
@@ -45,9 +45,9 @@ alembic revision --autogenerate -m "descreva a mudança"
 alembic upgrade head
 ```
 
-## Rodar a API e o worker
+## Rodar a API e os workers
 
-São dois processos, cada um em um terminal com o `.venv` ativado. A API recebe os
+São três processos, cada um em um terminal com o `.venv` ativado. A API recebe os
 pedidos:
 
 ```powershell
@@ -66,6 +66,13 @@ Na primeira música, o worker baixa os modelos do Demucs e do Beat This!. O segu
 
 ```powershell
 python -c "from beat_this.inference import load_model; load_model()"
+```
+
+Outro worker envia os e-mails. Ele é separado para um e-mail não esperar uma música
+terminar:
+
+```powershell
+celery -A app.celery_app worker -Q emails -n emails@%h --loglevel=INFO
 ```
 
 Para detectar as batidas das músicas separadas antes de existir o metrônomo ou a fórmula
@@ -139,6 +146,22 @@ download em WAV passa pela API, porque ela converte o FLAC durante o envio.
 A página http://127.0.0.1:9101 mostra os arquivos. Entre com a `S3_ACCESS_KEY` e a
 `S3_SECRET_KEY`.
 
+## E-mails
+
+A API põe o pedido na fila `emails`, e o worker de e-mails monta a mensagem e a envia por
+SMTP. Se o serviço estiver fora do ar, ele tenta mais 5 vezes, com esperas cada vez maiores.
+
+Nesta máquina, quem recebe é o MailHog: ele não envia nada de verdade e mostra as mensagens em
+http://127.0.0.1:8026. Elas somem quando o container para. Para testar:
+
+```powershell
+python -m app.mailer.send_test_email joao@email.com
+```
+
+Para criar um e-mail, faça um `.html` e um `.txt` em `app/mailer/templates/` e uma tarefa com
+o `@email_task`, e inclua o módulo dela em `app/celery_app.py`. Em produção, mude as
+variáveis `SMTP_` do `.env`.
+
 ## Fórmula de compasso
 
 O detector dá a cada batida uma nota de 0 a 1: o quanto ela parece abrir um compasso.
@@ -184,6 +207,7 @@ app/
   current_user.py        descobre o usuário logado pelo cookie
   security.py            hash de senha e token JWT
   music_storage/         guarda os áudios no bucket ou em storage/
+  mailer/                monta e envia os e-mails
   database/              tabelas e conexão
   features/
     register_user/       cadastro

@@ -1,0 +1,5 @@
+{{ subject }}
+
+Se você está lendo isto, a fila, o worker e o serviço de e-mail estão funcionando.
+
+Você recebeu este e-mail porque alguém pediu um teste no servidor da Stemly.
