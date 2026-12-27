@@ -95,7 +95,7 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
   `downbeats`. Aceita 2/4, 3/4, 4/4, 5/4, 6/4, 6/8, 7/8 e 12/8.
 - `DELETE /musics/{music_id}` apaga a música, as faixas e os arquivos, sem volta. Durante
   a separação, responde 409 e não apaga.
-- `POST /musics/separate` recebe um arquivo `.mp3`, `.wav` ou `.flac` de até 100 MB,
+- `POST /musics/separate` recebe um arquivo `.mp3`, `.wav` ou `.flac` de até 50 MB,
   coloca o pedido na fila e responde na hora com o `separation_id`.
 - `GET /separations/{separation_id}` mostra o andamento: `queued`, `processing`,
   `completed` ou `failed`.

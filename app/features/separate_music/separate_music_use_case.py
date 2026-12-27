@@ -4,7 +4,7 @@ from typing import BinaryIO, Protocol
 from uuid import UUID, uuid4
 
 ALLOWED_EXTENSIONS = {".mp3", ".wav", ".flac"}
-MAX_SIZE_BYTES = 100 * 1024 * 1024
+MAX_SIZE_BYTES = 50 * 1024 * 1024
 MODEL = "htdemucs"
 
 
