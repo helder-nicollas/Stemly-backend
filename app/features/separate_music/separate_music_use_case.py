@@ -42,15 +42,13 @@ class QueuedSeparation:
 
 
 class AudioInspector(Protocol):
-    def duration_seconds(self, path: Path) -> float | None: ...
+    def duration_seconds(self, content: BinaryIO, extension: str) -> float | None: ...
 
 
 class MusicStorage(Protocol):
     def save_original(
         self, music_id: UUID, content: BinaryIO, extension: str
     ) -> str: ...
-
-    def absolute(self, file_path: str) -> Path: ...
 
     def delete_music(self, music_id: UUID) -> None: ...
 
@@ -89,14 +87,13 @@ class SeparateMusicUseCase:
         if size > MAX_SIZE_BYTES:
             raise FileTooLargeError
 
+        duration = self._inspector.duration_seconds(content, extension)
+        if not duration:
+            raise UnreadableAudioError
+
         music_id = uuid4()
         file_path = self._storage.save_original(music_id, content, extension)
         try:
-            duration = self._inspector.duration_seconds(
-                self._storage.absolute(file_path)
-            )
-            if not duration:
-                raise UnreadableAudioError
             separation = self._repository.create(
                 NewMusic(
                     id=music_id,

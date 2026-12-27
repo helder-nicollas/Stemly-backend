@@ -30,6 +30,9 @@ psycopg[binary]==3.3.10
 # Fila de tarefas. O Redis em si roda no Docker.
 celery[redis]==5.7.0
 
+# Guarda os áudios em um bucket S3: o MinIO aqui, outro serviço em produção.
+boto3==1.45.8
+
 # Login: token JWT e hash de senha.
 pyjwt==2.15.1
 pwdlib[argon2]==0.4.2

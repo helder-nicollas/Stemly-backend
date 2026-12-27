@@ -2,7 +2,6 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, UploadFile, status
-from fastapi.responses import FileResponse
 
 from app.access_token_cookie import AccessTokenCookie
 from app.config import Settings
@@ -111,7 +110,7 @@ from app.features.update_profile.update_profile_repository import (
     SqlUpdateProfileRepository,
 )
 from app.features.update_profile.update_profile_use_case import UpdateProfileUseCase
-from app.music_storage import LocalMusicStorage
+from app.music_storage import get_music_storage
 from app.security import Argon2PasswordHasher
 
 router = APIRouter()
@@ -124,7 +123,7 @@ def get_separate_music_controller() -> SeparateMusicController:
     return SeparateMusicController(
         SeparateMusicUseCase(
             repository=SqlSeparateMusicRepository(SessionFactory),
-            storage=LocalMusicStorage(),
+            storage=get_music_storage(),
             inspector=SphnAudioInspector(),
             queue=CelerySeparationQueue(),
         )
@@ -139,7 +138,7 @@ def get_get_separation_controller() -> GetSeparationController:
 
 def get_get_stem_controller() -> GetStemController:
     return GetStemController(
-        GetStemUseCase(SqlGetStemRepository(SessionFactory), LocalMusicStorage())
+        GetStemUseCase(SqlGetStemRepository(SessionFactory), get_music_storage())
     )
 
 
@@ -147,7 +146,7 @@ def get_download_mix_controller() -> DownloadMixController:
     return DownloadMixController(
         DownloadMixUseCase(
             repository=SqlDownloadMixRepository(SessionFactory),
-            storage=LocalMusicStorage(),
+            storage=get_music_storage(),
             mixer=LameStemMixer(),
         )
     )
@@ -185,7 +184,7 @@ def get_update_profile_controller() -> UpdateProfileController:
 def get_get_account_usage_controller() -> GetAccountUsageController:
     return GetAccountUsageController(
         GetAccountUsageUseCase(
-            SqlGetAccountUsageRepository(SessionFactory), LocalMusicStorage()
+            SqlGetAccountUsageRepository(SessionFactory), get_music_storage()
         )
     )
 
@@ -195,7 +194,7 @@ def get_delete_account_controller() -> DeleteAccountController:
         DeleteAccountUseCase(
             repository=SqlDeleteAccountRepository(SessionFactory),
             verifier=password_hasher,
-            storage=LocalMusicStorage(),
+            storage=get_music_storage(),
         ),
         cookie=access_token_cookie,
     )
@@ -220,7 +219,7 @@ def get_change_time_signature_controller() -> ChangeTimeSignatureController:
 def get_delete_music_controller() -> DeleteMusicController:
     return DeleteMusicController(
         DeleteMusicUseCase(
-            SqlDeleteMusicRepository(SessionFactory), LocalMusicStorage()
+            SqlDeleteMusicRepository(SessionFactory), get_music_storage()
         )
     )
 
@@ -360,8 +359,11 @@ def get_separation(
 
 @router.get(
     "/separations/{separation_id}/stems/{type}",
-    response_class=FileResponse,
-    responses={200: {"content": {"audio/mpeg": {}, "audio/wav": {}}}},
+    response_class=Response,
+    responses={
+        200: {"content": {"audio/mpeg": {}, "audio/wav": {}}},
+        307: {"description": "Leva para o link temporário do arquivo no bucket"},
+    },
     tags=["separations"],
 )
 def get_stem(
@@ -370,7 +372,7 @@ def get_stem(
     user_id: CurrentUserId,
     controller: Annotated[GetStemController, Depends(get_get_stem_controller)],
     download: bool = False,
-) -> FileResponse:
+) -> Response:
     return controller.handle(separation_id, type, user_id, download)
 
 

@@ -25,14 +25,16 @@ e no Linux, a versão para placa NVIDIA com CUDA 12.6. Em um computador com Wind
 Linux sem placa NVIDIA, remova a linha `--extra-index-url` e o final `+cu126` das linhas
 do `torch` e do `torchaudio`.
 
-## Subir o banco e a fila
+## Subir o banco, a fila e o MinIO
 
-Requer o Docker Desktop aberto. Copie `.env.example` para `.env` e preencha a senha e o
-`JWT_SECRET`. Depois, com o `.venv` ativado, suba o Postgres e o Redis e crie as tabelas:
+Requer o Docker Desktop aberto. Copie `.env.example` para `.env` e preencha as senhas e o
+`JWT_SECRET`. Depois, com o `.venv` ativado, suba o Postgres, o Redis e o MinIO, crie as
+tabelas e o bucket dos áudios:
 
 ```powershell
 docker compose up -d --wait
 alembic upgrade head
+python -m app.music_storage.create_bucket
 ```
 
 As tabelas são definidas em `app/database/models.py`. Depois de mudar esse arquivo,
@@ -102,11 +104,35 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 - `GET /separations/{separation_id}/mix?vocals=0&drums=0.5` baixa a música em MP3 com os
   volumes pedidos, de 0 a 1. A faixa que não aparece no pedido fica em 1.
 
-As faixas ficam em `storage/<music_id>/<separation_id>/`.
-
 Todo erro responde `{"detail": "mensagem"}`. Os de validação trazem também uma lista
 `errors`, com `field` e `message`. As mensagens e os status ficam em
 `app/error_handlers.py`.
+
+## Onde ficam os áudios
+
+O `MUSIC_STORAGE`, no `.env`, escolhe o lugar. O banco guarda só o caminho do arquivo, como
+`<music_id>/<separation_id>/bass.mp3`, que é o mesmo nos dois:
+
+- `s3`: um bucket. Nesta máquina, é o do MinIO, que imita um armazenamento em nuvem. Para
+  usar outro serviço compatível com S3, mude as variáveis `S3_` do `.env`.
+- `local`: a pasta `storage/`.
+
+Trocar essa opção não leva os arquivos de um lugar para o outro. Para passar de `local` para
+`s3`, pare de enviar músicas e copie os arquivos. O comando confere cada um e não apaga a
+pasta:
+
+```powershell
+python -m app.music_storage.copy_to_bucket
+```
+
+Depois troque a opção e reinicie a API e o worker, para os dois usarem o mesmo lugar.
+
+No bucket, que é privado, a rota da faixa confere o dono da música e redireciona para uma
+presigned URL, um link que vale por 5 minutos. O navegador baixa direto do bucket. O bucket
+precisa aceitar pedidos da página (CORS): no MinIO, isso vem da `FRONTEND_URL`.
+
+A página http://127.0.0.1:9101 mostra os arquivos. Entre com a `S3_ACCESS_KEY` e a
+`S3_SECRET_KEY`.
 
 ## Fórmula de compasso
 
@@ -152,7 +178,7 @@ app/
   access_token_cookie.py  grava e apaga o cookie de login
   current_user.py        descobre o usuário logado pelo cookie
   security.py            hash de senha e token JWT
-  music_storage.py       guarda os áudios em storage/
+  music_storage/         guarda os áudios no bucket ou em storage/
   database/              tabelas e conexão
   features/
     register_user/       cadastro

@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,6 +22,8 @@ class Settings(BaseSettings):
     redis_port: int
     jwt_secret: str = Field(min_length=32)
     cookie_secure: bool = True
+    # "local" guarda os áudios em storage/, e "s3", em um bucket.
+    music_storage: Literal["local", "s3"] = "local"
 
     @property
     def database_url(self) -> URL:
@@ -36,3 +39,17 @@ class Settings(BaseSettings):
     @property
     def redis_url(self) -> str:
         return f"redis://{self.redis_host}:{self.redis_port}/0"
+
+
+class S3Settings(BaseSettings):
+    """O bucket dos áudios. Só é lido com MUSIC_STORAGE=s3."""
+
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, env_prefix="S3_", extra="ignore"
+    )
+
+    endpoint_url: str
+    region: str
+    access_key: str
+    secret_key: str
+    bucket: str

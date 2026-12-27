@@ -1,4 +1,5 @@
 import logging
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -32,7 +33,7 @@ class BeatDetector(Protocol):
 
 
 class OriginalStorage(Protocol):
-    def absolute(self, file_path: str) -> Path: ...
+    def local_copy(self, file_path: str) -> AbstractContextManager[Path]: ...
 
 
 class DetectBeatsRepository(Protocol):
@@ -53,7 +54,8 @@ class DetectBeatsUseCase:
     def execute(self, music: OriginalMusic) -> bool:
         """Uma falha aqui só deixa a música sem metrônomo, então não vira exceção."""
         try:
-            rhythm = self._detector.detect(self._storage.absolute(music.file_path))
+            with self._storage.local_copy(music.file_path) as source:
+                rhythm = self._detector.detect(source)
         except Exception:
             logger.exception("Falha ao detectar as batidas de %s", music.id)
             return False

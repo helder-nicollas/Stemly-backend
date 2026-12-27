@@ -33,6 +33,37 @@ services:
       timeout: 3s
       retries: 15
 
+  # Imita um armazenamento em nuvem S3. O projeto original do MinIO foi arquivado, e
+  # esta imagem é a mantida pela Chainguard. O sha256 fixa a versão de 21/12/2026.
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:c20251e189233dc49ed79646784d8ffa01ce5571f9a77754d2a53af0447ab904
+    container_name: stemly-minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+      MINIO_API_CORS_ALLOW_ORIGIN: ${FRONTEND_URL}
+    ports:
+      - "127.0.0.1:${MINIO_PORT}:9000"
+      # Página para ver os arquivos do bucket.
+      - "127.0.0.1:${MINIO_CONSOLE_PORT}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      # A imagem não tem curl, então o bash faz o pedido HTTP.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /minio/health/ready HTTP/1.1\r\nHost: minio\r\n\r\n' >&3 &&
+          read -r status <&3 && [[ $$status == *200* ]]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
 volumes:
   postgres_data:
   redis_data:
+  minio_data:

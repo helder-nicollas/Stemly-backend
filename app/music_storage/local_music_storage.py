@@ -1,10 +1,11 @@
 import shutil
-from contextlib import suppress
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import BinaryIO
 from uuid import UUID
 
-STORAGE_DIR = Path(__file__).resolve().parent.parent / "storage"
+STORAGE_DIR = Path(__file__).resolve().parents[2] / "storage"
 
 
 class LocalMusicStorage:
@@ -18,15 +19,21 @@ class LocalMusicStorage:
         path.parent.mkdir(parents=True)
         with path.open("wb") as file:
             shutil.copyfileobj(content, file)
-        return self.relative(path)
+        return self._relative(path)
 
-    def absolute(self, file_path: str) -> Path:
-        return self._root / file_path
+    def save_stem(self, music_id: UUID, separation_id: UUID, source: Path) -> str:
+        path = self._root / str(music_id) / str(separation_id) / source.name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, path)
+        return self._relative(path)
 
-    def stems_dir(self, music_id: UUID, separation_id: UUID) -> Path:
-        folder = self._root / str(music_id) / str(separation_id)
-        folder.mkdir(parents=True, exist_ok=True)
-        return folder
+    @contextmanager
+    def local_copy(self, file_path: str) -> Iterator[Path]:
+        """O arquivo já está neste computador, então não há o que copiar."""
+        yield self._existing(file_path)
+
+    def locate(self, file_path: str, download_name: str | None) -> Path:
+        return self._existing(file_path)
 
     def music_size(self, music_id: UUID) -> int:
         """Soma, em bytes, o original e as faixas."""
@@ -46,5 +53,11 @@ class LocalMusicStorage:
             self._root / str(music_id) / str(separation_id), ignore_errors=True
         )
 
-    def relative(self, path: Path) -> str:
+    def _existing(self, file_path: str) -> Path:
+        path = self._root / file_path
+        if not path.is_file():
+            raise FileNotFoundError(file_path)
+        return path
+
+    def _relative(self, path: Path) -> str:
         return path.relative_to(self._root).as_posix()

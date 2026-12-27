@@ -18,7 +18,8 @@ class Stem:
 
 @dataclass(frozen=True)
 class StemFile:
-    path: Path
+    # Um arquivo deste computador ou o endereço dele na nuvem.
+    location: Path | str
     name: str
 
 
@@ -27,7 +28,7 @@ class GetStemRepository(Protocol):
 
 
 class StemFileStorage(Protocol):
-    def absolute(self, file_path: str) -> Path: ...
+    def locate(self, file_path: str, download_name: str | None) -> Path | str: ...
 
 
 class GetStemUseCase:
@@ -42,9 +43,10 @@ class GetStemUseCase:
         stem = self._repository.find(separation_id, type, user_id)
         if stem is None:
             raise StemNotFoundError
-        path = self._storage.absolute(stem.file_path if download else stem.stream_path)
-        if not path.is_file():
-            raise StemNotFoundError
-        return StemFile(
-            path=path, name=f"{stem.music_title} - {stem.type}{path.suffix}"
-        )
+        file_path = stem.file_path if download else stem.stream_path
+        name = f"{stem.music_title} - {stem.type}{Path(file_path).suffix}"
+        try:
+            location = self._storage.locate(file_path, name if download else None)
+        except FileNotFoundError as error:
+            raise StemNotFoundError from error
+        return StemFile(location=location, name=name)

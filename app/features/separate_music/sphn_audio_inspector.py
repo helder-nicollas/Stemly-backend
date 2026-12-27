@@ -1,9 +1,18 @@
+import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import BinaryIO
 
 import sphn
 
 
 class SphnAudioInspector:
-    def duration_seconds(self, path: Path) -> float | None:
+    def duration_seconds(self, content: BinaryIO, extension: str) -> float | None:
         """Devolve None quando o arquivo não é um áudio legível."""
-        return sphn.durations([str(path)])[0]
+        # O sphn só lê arquivos com caminho, e o do envio pode estar só na memória.
+        with TemporaryDirectory(prefix="stemly-") as folder:
+            path = Path(folder) / f"original{extension}"
+            with path.open("wb") as file:
+                shutil.copyfileobj(content, file)
+            content.seek(0)
+            return sphn.durations([str(path)])[0]

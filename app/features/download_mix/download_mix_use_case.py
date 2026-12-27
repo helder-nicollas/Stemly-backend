@@ -1,3 +1,4 @@
+from contextlib import AbstractContextManager, ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -28,7 +29,7 @@ class DownloadMixRepository(Protocol):
 
 
 class StemFileStorage(Protocol):
-    def absolute(self, file_path: str) -> Path: ...
+    def local_copy(self, file_path: str) -> AbstractContextManager[Path]: ...
 
 
 class StemMixer(Protocol):
@@ -54,13 +55,20 @@ class DownloadMixUseCase:
             raise SeparationNotFoundError
 
         audible = {
-            self._storage.absolute(path): volumes[type]
+            path: volumes[type]
             for type, path in music.stem_paths.items()
             if volumes[type] > 0
         }
         if not audible:
             raise SilentMixError
-        if not all(path.is_file() for path in audible):
-            raise StemNotFoundError
 
-        return Mix(name=f"{music.title} - mix.mp3", content=self._mixer.mix(audible))
+        with ExitStack() as copies:
+            try:
+                volumes_by_file = {
+                    copies.enter_context(self._storage.local_copy(path)): volume
+                    for path, volume in audible.items()
+                }
+            except FileNotFoundError as error:
+                raise StemNotFoundError from error
+            content = self._mixer.mix(volumes_by_file)
+        return Mix(name=f"{music.title} - mix.mp3", content=content)

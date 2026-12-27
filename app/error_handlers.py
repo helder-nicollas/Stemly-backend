@@ -28,6 +28,7 @@ from app.features.separate_music.separate_music_use_case import (
     UnreadableAudioError,
     UnsupportedFormatError,
 )
+from app.music_storage.s3_music_storage import StorageUnavailableError
 from app.security import InvalidTokenError
 
 
@@ -83,6 +84,10 @@ APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
     QueueUnavailableError: (
         HTTPStatus.SERVICE_UNAVAILABLE,
         "A fila está fora do ar. Tente de novo em instantes",
+    ),
+    StorageUnavailableError: (
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        "O armazenamento dos áudios está fora do ar. Tente de novo em instantes",
     ),
 }
 

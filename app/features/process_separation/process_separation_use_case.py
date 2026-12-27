@@ -1,6 +1,8 @@
 import logging
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Protocol
 from uuid import UUID
 
@@ -40,11 +42,9 @@ class BeatAnalysis(Protocol):
 
 
 class StemStorage(Protocol):
-    def absolute(self, file_path: str) -> Path: ...
+    def local_copy(self, file_path: str) -> AbstractContextManager[Path]: ...
 
-    def stems_dir(self, music_id: UUID, separation_id: UUID) -> Path: ...
-
-    def relative(self, path: Path) -> str: ...
+    def save_stem(self, music_id: UUID, separation_id: UUID, source: Path) -> str: ...
 
     def delete_stems(self, music_id: UUID, separation_id: UUID) -> None: ...
 
@@ -79,17 +79,14 @@ class ProcessSeparationUseCase:
 
         logger.info("Separando %s", separation.id)
         try:
-            output_dir = self._storage.stems_dir(separation.music_id, separation.id)
-            stems = self._separator.separate(
-                self._storage.absolute(separation.original_path),
-                output_dir,
-                separation.model,
-            )
+            stems = self._separate(separation)
         except Exception:
             # O detalhe técnico fica no log; o usuário recebe uma mensagem simples.
             logger.exception("Falha ao separar %s", separation.id)
-            self._storage.delete_stems(separation.music_id, separation.id)
+            # O banco vem primeiro: se o armazenamento caiu, apagar também falha, e a
+            # música não pode ficar presa em "processing".
             self._repository.fail(separation.id, "Não foi possível separar a música")
+            self._storage.delete_stems(separation.music_id, separation.id)
             return
 
         # Antes de concluir, para o metrônomo já existir quando a música ficar pronta.
@@ -98,14 +95,23 @@ class ProcessSeparationUseCase:
             OriginalMusic(id=separation.music_id, file_path=separation.original_path)
         )
 
-        self._repository.complete(
-            separation.id,
-            {
+        self._repository.complete(separation.id, stems)
+        logger.info("Pronta: %s", separation.id)
+
+    def _separate(self, separation: StartedSeparation) -> dict[str, StemPaths]:
+        """Separa em uma pasta temporária e guarda as faixas no armazenamento."""
+
+        def save(path: Path) -> str:
+            return self._storage.save_stem(separation.music_id, separation.id, path)
+
+        with (
+            self._storage.local_copy(separation.original_path) as source,
+            TemporaryDirectory(prefix="stemly-") as folder,
+        ):
+            stems = self._separator.separate(source, Path(folder), separation.model)
+            return {
                 name: StemPaths(
-                    file_path=self._storage.relative(files.download),
-                    stream_path=self._storage.relative(files.stream),
+                    file_path=save(files.download), stream_path=save(files.stream)
                 )
                 for name, files in stems.items()
-            },
-        )
-        logger.info("Pronta: %s", separation.id)
+            }

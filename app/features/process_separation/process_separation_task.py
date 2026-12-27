@@ -13,7 +13,7 @@ from app.features.process_separation.process_separation_repository import (
 from app.features.process_separation.process_separation_use_case import (
     ProcessSeparationUseCase,
 )
-from app.music_storage import LocalMusicStorage
+from app.music_storage import get_music_storage
 
 
 @lru_cache
@@ -24,7 +24,7 @@ def get_use_case() -> ProcessSeparationUseCase:
         DemucsAudioSeparator,
     )
 
-    storage = LocalMusicStorage()
+    storage = get_music_storage()
     return ProcessSeparationUseCase(
         repository=SqlProcessSeparationRepository(SessionFactory),
         storage=storage,
