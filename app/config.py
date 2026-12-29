@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     redis_port: int
     jwt_secret: str = Field(min_length=32)
     cookie_secure: bool = True
+    # O endereço da página, usado nos links dos e-mails.
+    frontend_url: str
     # "local" guarda os áudios em storage/, e "s3", em um bucket.
     music_storage: Literal["local", "s3"] = "local"
 

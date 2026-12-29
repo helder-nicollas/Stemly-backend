@@ -1,4 +1,4 @@
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.database.models import UserModel
@@ -12,14 +12,21 @@ class SqlRegisterUserRepository:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 
-    def create(self, name: str, email: str, password_hash: str) -> RegisteredUser:
-        # Quem garante o e-mail único é o banco. Consultar antes de inserir falharia
-        # se dois cadastros iguais chegassem ao mesmo tempo.
-        try:
-            with self._session_factory.begin() as session:
-                user = UserModel(name=name, email=email, password_hash=password_hash)
-                session.add(user)
-                session.flush()
-                return RegisteredUser(id=user.id, name=user.name, email=user.email)
-        except IntegrityError as error:
-            raise EmailAlreadyUsedError from error
+    def save_pending(self, name: str, email: str, password_hash: str) -> RegisteredUser:
+        # Um só comando decide tudo. Consultar antes de gravar falharia se dois
+        # cadastros iguais chegassem ao mesmo tempo.
+        insert_user = insert(UserModel).values(
+            name=name, email=email, password_hash=password_hash
+        )
+        # Substituir o cadastro que ninguém confirmou evita que uma pessoa prenda o
+        # e-mail de outra.
+        save_user = insert_user.on_conflict_do_update(
+            index_elements=[UserModel.email],
+            set_={"name": name, "password_hash": password_hash},
+            where=UserModel.email_confirmed_at.is_(None),
+        ).returning(UserModel.id)
+        with self._session_factory.begin() as session:
+            user_id = session.scalar(save_user)
+        if user_id is None:
+            raise EmailAlreadyUsedError
+        return RegisteredUser(id=user_id, name=name, email=email)

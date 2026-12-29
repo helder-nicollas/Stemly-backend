@@ -7,10 +7,15 @@ class InvalidCredentialsError(Exception):
     """E-mail ou senha não conferem."""
 
 
+class EmailNotConfirmedError(Exception):
+    """A senha está certa, mas falta clicar no link enviado por e-mail."""
+
+
 @dataclass(frozen=True)
 class UserCredentials:
     id: UUID
     password_hash: str
+    is_confirmed: bool
 
 
 class PasswordVerifier(Protocol):
@@ -42,4 +47,7 @@ class LoginUserUseCase:
         password_hash = user.password_hash if user else None
         if not self._verifier.verify(password, password_hash) or user is None:
             raise InvalidCredentialsError
+        # Só depois da senha, para não revelar quem tem um cadastro pendente.
+        if not user.is_confirmed:
+            raise EmailNotConfirmedError
         return self._tokens.issue(user.id)

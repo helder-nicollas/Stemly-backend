@@ -84,7 +84,15 @@ python -m app.features.detect_beats.detect_missing_beats
 
 A documentação interativa fica em http://127.0.0.1:8000/docs.
 
-Crie uma conta em `POST /auth/register` e entre em `POST /auth/login`. O login grava
+Estas rotas confirmam o cadastro e não exigem login:
+
+- `POST /auth/confirmation-email` envia outro link de confirmação. Responde 202 mesmo quando
+  não envia nada, para não revelar quais e-mails têm conta.
+- `POST /auth/confirm-email/check` diz de qual e-mail é o link, sem gastá-lo, e
+  `POST /auth/confirm-email` confirma o cadastro com a senha e já entra. Um link que não vale
+  mais responde 410.
+
+Crie uma conta em `POST /auth/register`, confirme o e-mail e entre em `POST /auth/login`. O login grava
 um token JWT em um cookie HttpOnly, que o navegador envia sozinho por 1 dia. As
 rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 
@@ -162,6 +170,26 @@ Para criar um e-mail, faça um `.html` e um `.txt` em `app/mailer/templates/` e 
 o `@email_task`, e inclua o módulo dela em `app/celery_app.py`. Em produção, mude as
 variáveis `SMTP_` do `.env`.
 
+## Confirmação do cadastro
+
+Quem não confirmou o e-mail não entra: o login responde 403.
+
+1. O cadastro grava um pedido em `tb_email_tokens` e põe o id dele na fila.
+2. O worker de e-mails cria o token, guarda só o hash e envia o link.
+3. A página do link pede a senha do cadastro. Abrir a página não gasta o link, porque alguns
+   leitores de e-mail abrem os links sozinhos.
+
+A senha é pedida porque o link só prova de quem é o e-mail. Sem ela, o dono de um e-mail
+poderia liberar, sem perceber, a conta que outra pessoa abriu com ele.
+
+- **Validade:** 24 horas e um uso. Um link novo cancela os anteriores.
+- **Limite:** um envio por minuto e 5 por dia para cada e-mail. Fica em `app/email_tokens.py`.
+- **Cadastro repetido:** se o e-mail não foi confirmado, o novo substitui o antigo.
+- **Sem o worker de e-mails:** o cadastro é aceito, mas o link só sai quando ele voltar.
+
+O `SqlEmailTokens` serve para outros links, como o de recuperar a senha: basta outro `purpose`,
+que também entra na restrição da tabela.
+
 ## Fórmula de compasso
 
 O detector dá a cada batida uma nota de 0 a 1: o quanto ela parece abrir um compasso.
@@ -206,11 +234,15 @@ app/
   access_token_cookie.py  grava e apaga o cookie de login
   current_user.py        descobre o usuário logado pelo cookie
   security.py            hash de senha e token JWT
+  email_tokens.py        links de uso único enviados por e-mail
+  queue_errors.py        erro da fila fora do ar
   music_storage/         guarda os áudios no bucket ou em storage/
   mailer/                monta e envia os e-mails
   database/              tabelas e conexão
   features/
     register_user/       cadastro
+    request_confirmation/  envia o link para confirmar o cadastro
+    confirm_email/       confirma o cadastro pelo link
     login_user/          login e logout
     get_profile/         dados de quem está logado
     update_profile/      troca o nome

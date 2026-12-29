@@ -7,6 +7,7 @@ from app.access_token_cookie import AccessTokenCookie
 from app.config import Settings
 from app.current_user import CurrentUserId, token_service
 from app.database.session import SessionFactory
+from app.email_tokens import SqlEmailTokens
 from app.features.change_time_signature.change_time_signature_controller import (
     ChangeTimeSignatureController,
     ChangeTimeSignatureRequest,
@@ -18,6 +19,16 @@ from app.features.change_time_signature.change_time_signature_repository import 
 from app.features.change_time_signature.change_time_signature_use_case import (
     ChangeTimeSignatureUseCase,
 )
+from app.features.confirm_email.confirm_email_controller import (
+    CheckConfirmationLinkRequest,
+    CheckConfirmationLinkResponse,
+    ConfirmEmailController,
+    ConfirmEmailRequest,
+)
+from app.features.confirm_email.confirm_email_repository import (
+    SqlConfirmEmailRepository,
+)
+from app.features.confirm_email.confirm_email_use_case import ConfirmEmailUseCase
 from app.features.delete_account.delete_account_controller import (
     DeleteAccountController,
     DeleteAccountRequest,
@@ -91,6 +102,21 @@ from app.features.register_user.register_user_repository import (
     SqlRegisterUserRepository,
 )
 from app.features.register_user.register_user_use_case import RegisterUserUseCase
+from app.features.request_confirmation.celery_confirmation_email_queue import (
+    CeleryConfirmationEmailQueue,
+)
+from app.features.request_confirmation.request_confirmation_controller import (
+    RequestConfirmationController,
+    RequestConfirmationRequest,
+)
+from app.features.request_confirmation.request_confirmation_repository import (
+    SqlPendingUsers,
+)
+from app.features.request_confirmation.request_confirmation_use_case import (
+    LINK_LIFETIME,
+    LINK_PURPOSE,
+    RequestConfirmationUseCase,
+)
 from app.features.separate_music.celery_separation_queue import (
     CelerySeparationQueue,
 )
@@ -157,9 +183,36 @@ def get_download_mix_controller() -> DownloadMixController:
     )
 
 
+def build_request_confirmation() -> RequestConfirmationUseCase:
+    return RequestConfirmationUseCase(
+        users=SqlPendingUsers(SessionFactory),
+        tokens=SqlEmailTokens(SessionFactory, LINK_PURPOSE, LINK_LIFETIME),
+        queue=CeleryConfirmationEmailQueue(),
+    )
+
+
 def get_register_user_controller() -> RegisterUserController:
     return RegisterUserController(
-        RegisterUserUseCase(SqlRegisterUserRepository(SessionFactory), password_hasher)
+        RegisterUserUseCase(
+            repository=SqlRegisterUserRepository(SessionFactory),
+            hasher=password_hasher,
+            confirmation_email=build_request_confirmation(),
+        )
+    )
+
+
+def get_request_confirmation_controller() -> RequestConfirmationController:
+    return RequestConfirmationController(build_request_confirmation())
+
+
+def get_confirm_email_controller() -> ConfirmEmailController:
+    return ConfirmEmailController(
+        ConfirmEmailUseCase(
+            repository=SqlConfirmEmailRepository(SessionFactory),
+            verifier=password_hasher,
+            tokens=token_service,
+        ),
+        cookie=access_token_cookie,
     )
 
 
@@ -237,6 +290,43 @@ def register_user(
     ],
 ) -> RegisterUserResponse:
     return controller.handle(body)
+
+
+@router.post(
+    "/auth/confirmation-email", status_code=status.HTTP_202_ACCEPTED, tags=["auth"]
+)
+def request_confirmation(
+    body: RequestConfirmationRequest,
+    controller: Annotated[
+        RequestConfirmationController,
+        Depends(get_request_confirmation_controller),
+    ],
+) -> None:
+    controller.handle(body)
+
+
+# POST, e não GET: o token vai no corpo, porque um endereço fica nos logs do servidor.
+@router.post("/auth/confirm-email/check", tags=["auth"])
+def check_confirmation_link(
+    body: CheckConfirmationLinkRequest,
+    controller: Annotated[
+        ConfirmEmailController, Depends(get_confirm_email_controller)
+    ],
+) -> CheckConfirmationLinkResponse:
+    return controller.check(body)
+
+
+@router.post(
+    "/auth/confirm-email", status_code=status.HTTP_204_NO_CONTENT, tags=["auth"]
+)
+def confirm_email(
+    body: ConfirmEmailRequest,
+    response: Response,
+    controller: Annotated[
+        ConfirmEmailController, Depends(get_confirm_email_controller)
+    ],
+) -> None:
+    controller.confirm(body, response)
 
 
 @router.post("/auth/login", status_code=status.HTTP_204_NO_CONTENT, tags=["auth"])

@@ -4,7 +4,7 @@ from uuid import UUID
 
 
 class EmailAlreadyUsedError(Exception):
-    """Já existe uma conta com este e-mail."""
+    """Já existe uma conta confirmada com este e-mail."""
 
 
 @dataclass(frozen=True)
@@ -19,19 +19,31 @@ class PasswordHasher(Protocol):
 
 
 class RegisterUserRepository(Protocol):
-    def create(self, name: str, email: str, password_hash: str) -> RegisteredUser: ...
+    def save_pending(self, name: str, email: str, password_hash: str) -> RegisteredUser:
+        """Cria o cadastro ou substitui um que ainda não foi confirmado."""
+        ...
+
+
+class ConfirmationEmail(Protocol):
+    def execute(self, email: str) -> None: ...
 
 
 class RegisterUserUseCase:
     def __init__(
-        self, repository: RegisterUserRepository, hasher: PasswordHasher
+        self,
+        repository: RegisterUserRepository,
+        hasher: PasswordHasher,
+        confirmation_email: ConfirmationEmail,
     ) -> None:
         self._repository = repository
         self._hasher = hasher
+        self._confirmation_email = confirmation_email
 
     def execute(self, name: str, email: str, password: str) -> RegisteredUser:
-        return self._repository.create(
+        user = self._repository.save_pending(
             name=name,
             email=email.lower(),
             password_hash=self._hasher.hash(password),
         )
+        self._confirmation_email.execute(user.email)
+        return user

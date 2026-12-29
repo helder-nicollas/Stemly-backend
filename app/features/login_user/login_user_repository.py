@@ -14,4 +14,8 @@ class SqlLoginUserRepository:
             user = session.scalar(select(UserModel).where(UserModel.email == email))
             if user is None:
                 return None
-            return UserCredentials(id=user.id, password_hash=user.password_hash)
+            return UserCredentials(
+                id=user.id,
+                password_hash=user.password_hash,
+                is_confirmed=user.email_confirmed_at is not None,
+            )

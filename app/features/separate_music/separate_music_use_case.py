@@ -3,6 +3,8 @@ from pathlib import Path
 from typing import BinaryIO, Protocol
 from uuid import UUID, uuid4
 
+from app.queue_errors import QueueUnavailableError
+
 ALLOWED_EXTENSIONS = {".mp3", ".wav", ".flac"}
 MAX_SIZE_BYTES = 50 * 1024 * 1024
 MODEL = "htdemucs"
@@ -18,10 +20,6 @@ class FileTooLargeError(Exception):
 
 class UnreadableAudioError(Exception):
     """O arquivo não contém um áudio que dê para ler."""
-
-
-class QueueUnavailableError(Exception):
-    """A fila está fora do ar."""
 
 
 @dataclass(frozen=True)

@@ -9,6 +9,10 @@ from starlette.exceptions import HTTPException
 from app.features.change_time_signature.change_time_signature_use_case import (
     RhythmNotAnalyzedError,
 )
+from app.features.confirm_email.confirm_email_use_case import (
+    InvalidLinkError,
+    WrongConfirmationPasswordError,
+)
 from app.features.delete_account.delete_account_use_case import (
     AccountProcessingError,
     WrongPasswordError,
@@ -18,17 +22,20 @@ from app.features.download_mix.download_mix_use_case import SilentMixError
 from app.features.get_music.get_music_use_case import MusicNotFoundError
 from app.features.get_separation.get_separation_use_case import SeparationNotFoundError
 from app.features.get_stem.get_stem_use_case import StemNotFoundError
-from app.features.login_user.login_user_use_case import InvalidCredentialsError
+from app.features.login_user.login_user_use_case import (
+    EmailNotConfirmedError,
+    InvalidCredentialsError,
+)
 from app.features.register_user.register_user_use_case import EmailAlreadyUsedError
 from app.features.separate_music.separate_music_use_case import (
     ALLOWED_EXTENSIONS,
     MAX_SIZE_BYTES,
     FileTooLargeError,
-    QueueUnavailableError,
     UnreadableAudioError,
     UnsupportedFormatError,
 )
 from app.music_storage.s3_music_storage import StorageUnavailableError
+from app.queue_errors import QueueUnavailableError
 from app.security import InvalidTokenError
 
 
@@ -48,6 +55,15 @@ class ErrorResponse(BaseModel):
 APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
     InvalidTokenError: (HTTPStatus.UNAUTHORIZED, "Faça login"),
     InvalidCredentialsError: (HTTPStatus.UNAUTHORIZED, "E-mail ou senha incorretos"),
+    EmailNotConfirmedError: (
+        HTTPStatus.FORBIDDEN,
+        "Confirme seu e-mail para entrar",
+    ),
+    InvalidLinkError: (HTTPStatus.GONE, "Este link venceu ou já foi usado"),
+    WrongConfirmationPasswordError: (
+        HTTPStatus.UNPROCESSABLE_ENTITY,
+        "Senha incorreta",
+    ),
     MusicNotFoundError: (HTTPStatus.NOT_FOUND, "Música não encontrada"),
     MusicProcessingError: (
         HTTPStatus.CONFLICT,
@@ -92,7 +108,10 @@ APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
 }
 
 # Erros que a tela mostra em um campo do formulário.
-ERROR_FIELDS: dict[type[Exception], str] = {WrongPasswordError: "password"}
+ERROR_FIELDS: dict[type[Exception], str] = {
+    WrongPasswordError: "password",
+    WrongConfirmationPasswordError: "password",
+}
 
 FRAMEWORK_MESSAGES = {
     HTTPStatus.NOT_FOUND: "Rota não encontrada",

@@ -7,6 +7,7 @@ celery_app = Celery(
     broker=Settings().redis_url,
     include=[
         "app.features.process_separation.process_separation_task",
+        "app.features.request_confirmation.send_confirmation_email_task",
         "app.mailer.send_test_email",
     ],
 )

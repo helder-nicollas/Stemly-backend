@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<p style="margin:0 0 24px">Olá, {{ name }}. Falta um passo para usar a Stemly: confirme que este e-mail é seu.</p>
+<p style="margin:0 0 24px"><a href="{{ link }}" style="display:inline-block;padding:14px 24px;border-radius:8px;background:#1c1826;color:#ffffff;font-weight:bold;text-decoration:none">Confirmar cadastro</a></p>
+<p style="margin:0;color:#625d6e">O link vale por {{ hours }} horas. Se o botão não abrir, copie este endereço no navegador:<br><span style="word-break:break-all">{{ link }}</span></p>
+{% endblock %}
+{% block reason %}Se você não criou uma conta na Stemly, ignore este e-mail. Sem a confirmação, ninguém consegue usar a conta.{% endblock %}

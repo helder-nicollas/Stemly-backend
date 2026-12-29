@@ -1,0 +1,8 @@
+{{ subject }}
+
+Olá, {{ name }}. Falta um passo para usar a Stemly: confirme que este e-mail é seu.
+
+Abra este link, que vale por {{ hours }} horas:
+{{ link }}
+
+Se você não criou uma conta na Stemly, ignore este e-mail. Sem a confirmação, ninguém consegue usar a conta.

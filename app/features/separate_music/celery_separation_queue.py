@@ -3,7 +3,7 @@ from uuid import UUID
 from kombu.exceptions import OperationalError
 
 from app.features.process_separation.process_separation_task import process_separation
-from app.features.separate_music.separate_music_use_case import QueueUnavailableError
+from app.queue_errors import QueueUnavailableError
 
 
 class CelerySeparationQueue:
