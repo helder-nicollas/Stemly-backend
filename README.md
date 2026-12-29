@@ -243,9 +243,6 @@ A folga são os pedidos que podem passar juntos antes de o ritmo valer. Quem pas
 recebe 429. Depois de mudar o `nginx/default.conf.template`, rode
 `docker compose --profile share restart nginx`.
 
-O `Caddyfile`, usado antes do nginx, continua no projeto. Para voltar a ele, troque os dois
-perfis no `docker-compose.yml` e o nome no fim do `scripts/share.ps1`.
-
 ## Limite de tentativas de senha
 
 Cada conta aceita 5 senhas erradas em 15 minutos, contados da primeira. Depois disso, a API
