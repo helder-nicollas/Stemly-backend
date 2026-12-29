@@ -5,7 +5,7 @@ from app.errors.invalid_token_error import InvalidTokenError
 from app.errors.queue_unavailable_error import QueueUnavailableError
 from app.errors.storage_unavailable_error import StorageUnavailableError
 from app.errors.too_many_attempts_error import TooManyAttemptsError
-from app.features.change_time_signature.errors.rhythm_not_analyzed_error import (
+from app.features.change_beats_per_bar.errors.rhythm_not_analyzed_error import (
     RhythmNotAnalyzedError,
 )
 from app.features.confirm_email.errors.invalid_link_error import InvalidLinkError

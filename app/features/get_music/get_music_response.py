@@ -17,5 +17,5 @@ class GetMusicResponse(BaseModel):
     # Para o metrônomo. null: sem análise. Lista vazia: música sem batida.
     beats: list[float] | None
     downbeats: list[float] | None
-    time_signature: str | None
+    beats_per_bar: int | None
     separations: list[MusicSeparationResponse]

@@ -11,8 +11,8 @@ from app.features.detect_beats.types.rhythm import Rhythm
 from app.features.detect_beats.utils.find_downbeats import find_downbeats
 from app.features.detect_beats.utils.find_local_periods import find_local_periods
 from app.features.detect_beats.utils.find_period import find_period
-from app.features.detect_beats.utils.suggest_time_signature import (
-    suggest_time_signature,
+from app.features.detect_beats.utils.suggest_beats_per_bar import (
+    suggest_beats_per_bar,
 )
 from app.features.detect_beats.utils.to_scores import FPS, MODEL_FPS, to_scores
 from app.features.detect_beats.utils.track_beats import track_beats
@@ -48,13 +48,13 @@ class BeatThisDetector(BeatDetector):
         frames = track_beats(scores, find_local_periods(raw_beats, period, len(scores)))
         beats = (frames / FPS).round(3)
         downbeat_scores = to_scores(downbeat_logits)[frames].round(3)
-        signature = suggest_time_signature(beats, downbeat_scores)
-        downbeats = find_downbeats(beats, downbeat_scores, signature)
+        beats_per_bar = suggest_beats_per_bar(downbeat_scores)
+        downbeats = find_downbeats(beats, downbeat_scores, beats_per_bar)
         return Rhythm(
             beats=beats.tolist(),
             downbeats=downbeats.tolist(),
             downbeat_scores=downbeat_scores.tolist(),
-            time_signature=signature,
+            beats_per_bar=beats_per_bar,
         )
 
     def _load_model(self, device: str) -> Audio2Frames:

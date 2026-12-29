@@ -3,17 +3,17 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, UploadFile, status
 
-from app.features.change_time_signature.build_change_time_signature_controller import (
-    build_change_time_signature_controller,
+from app.features.change_beats_per_bar.build_change_beats_per_bar_controller import (
+    build_change_beats_per_bar_controller,
 )
-from app.features.change_time_signature.change_time_signature_controller import (
-    ChangeTimeSignatureController,
+from app.features.change_beats_per_bar.change_beats_per_bar_controller import (
+    ChangeBeatsPerBarController,
 )
-from app.features.change_time_signature.change_time_signature_request import (
-    ChangeTimeSignatureRequest,
+from app.features.change_beats_per_bar.change_beats_per_bar_request import (
+    ChangeBeatsPerBarRequest,
 )
-from app.features.change_time_signature.change_time_signature_response import (
-    ChangeTimeSignatureResponse,
+from app.features.change_beats_per_bar.change_beats_per_bar_response import (
+    ChangeBeatsPerBarResponse,
 )
 from app.features.confirm_email.build_confirm_email_controller import (
     build_confirm_email_controller,
@@ -237,15 +237,15 @@ def get_music(
     return controller.handle(music_id, user_id)
 
 
-@router.put("/musics/{music_id}/time-signature", tags=["musics"])
-def change_time_signature(
+@router.put("/musics/{music_id}/beats-per-bar", tags=["musics"])
+def change_beats_per_bar(
     music_id: UUID,
-    body: ChangeTimeSignatureRequest,
+    body: ChangeBeatsPerBarRequest,
     user_id: CurrentUserId,
     controller: Annotated[
-        ChangeTimeSignatureController, Depends(build_change_time_signature_controller)
+        ChangeBeatsPerBarController, Depends(build_change_beats_per_bar_controller)
     ],
-) -> ChangeTimeSignatureResponse:
+) -> ChangeBeatsPerBarResponse:
     return controller.handle(music_id, user_id, body)
 
 

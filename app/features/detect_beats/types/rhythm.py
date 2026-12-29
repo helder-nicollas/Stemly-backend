@@ -1,7 +1,5 @@
 from dataclasses import dataclass, field
 
-from app.features.detect_beats.types.time_signature import TimeSignature
-
 
 @dataclass(frozen=True)
 class Rhythm:
@@ -12,4 +10,4 @@ class Rhythm:
     downbeats: list[float] = field(default_factory=list)
     # Uma nota de 0 a 1 para cada batida: o quanto ela parece abrir um compasso.
     downbeat_scores: list[float] = field(default_factory=list)
-    time_signature: TimeSignature | None = None
+    beats_per_bar: int | None = None

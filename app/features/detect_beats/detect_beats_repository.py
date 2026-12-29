@@ -25,12 +25,12 @@ class SqlDetectBeatsRepository(DetectBeatsRepository):
                     beats=rhythm.beats,
                     downbeats=rhythm.downbeats,
                     downbeat_scores=rhythm.downbeat_scores,
-                    time_signature=rhythm.time_signature,
+                    beats_per_bar=rhythm.beats_per_bar,
                 )
             )
 
     def list_missing(self) -> list[OriginalMusic]:
-        """As músicas já separadas sem análise, ou com uma de antes da fórmula."""
+        """As músicas já separadas sem análise, ou com uma de antes das notas."""
         with self._session_factory() as session:
             rows = session.execute(
                 select(MusicModel.id, MusicModel.file_path).where(

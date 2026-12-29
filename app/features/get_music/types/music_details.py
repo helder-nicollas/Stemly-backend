@@ -14,5 +14,5 @@ class MusicDetails:
     created_at: datetime
     beats: list[float] | None
     downbeats: list[float] | None
-    time_signature: str | None
+    beats_per_bar: int | None
     separations: list[MusicSeparation]
