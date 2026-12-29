@@ -23,6 +23,11 @@ function Start-Part([string]$name, [string]$program, [string[]]$arguments) {
 }
 
 Push-Location $backend
+$console = Add-Type -PassThru -Namespace Stemly -Name Console -MemberDefinition @'
+[DllImport("kernel32.dll")]
+public static extern bool SetConsoleCtrlHandler(IntPtr handler, bool ignore);
+'@
+
 try {
     # Uma API ou um worker já ligado usaria os endereços de localhost.
     if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue) {
@@ -33,6 +38,8 @@ try {
         $url = "http://localhost:8080"
     }
     else {
+        # Um terminal aberto antes da instalação ainda não conhece o comando.
+        $env:Path += ";$env:ProgramFiles\Tailscale"
         if (-not (Get-Command tailscale -ErrorAction SilentlyContinue)) {
             throw "Instale o Tailscale e entre na sua conta antes."
         }
@@ -70,12 +77,17 @@ try {
         Start-Sleep -Milliseconds 500
     }
 
-    Write-Host "`nStemly em $url (Ctrl+C para fechar)"
-    Write-Host "E-mails de confirmação em http://127.0.0.1:8026`n"
     if ($LocalOnly) {
+        Write-Host "`nStemly em $url (Ctrl+C para fechar)`n"
         while ($true) { Start-Sleep 1 }
     }
     else {
+        if ($status.Self.CapMap.PSObject.Properties.Name -notcontains "funnel") {
+            Write-Host "`nO Funnel ainda não está autorizado na sua conta do Tailscale."
+            Write-Host "Abra o link que aparecer abaixo, autorize e volte para cá."
+        }
+        Write-Host "`nO site só abre depois da mensagem 'Available on the internet'."
+        Write-Host "O endereço será $url (Ctrl+C para fechar)`n"
         # Sem --bg, o endereço público fecha junto com este comando.
         $funnelTried = $true
         tailscale funnel 8080
@@ -83,11 +95,14 @@ try {
     }
 }
 finally {
+    # Outro Ctrl+C aqui interromperia a limpeza e deixaria processos ligados.
+    [void]$console::SetConsoleCtrlHandler([IntPtr]::Zero, $true)
     # Garante que o endereço público não fique aberto.
     if ($funnelTried) { tailscale funnel --https=443 off }
     foreach ($process in $processes) {
         if (-not $process.HasExited) { taskkill /T /F /PID $process.Id | Out-Null }
     }
     if ($dockerTried) { docker compose --profile share stop caddy }
+    [void]$console::SetConsoleCtrlHandler([IntPtr]::Zero, $false)
     Pop-Location
 }
