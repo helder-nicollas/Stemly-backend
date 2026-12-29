@@ -209,10 +209,11 @@ O endereço vale enquanto o comando estiver aberto. O Ctrl+C fecha o endereço, 
 workers. Para testar do mesmo jeito sem abrir ao público, use `-LocalOnly`: a página fica em
 http://localhost:8080.
 
-O Caddy recebe tudo no mesmo endereço e divide os pedidos, conforme o `Caddyfile`:
+O nginx recebe tudo no mesmo endereço e divide os pedidos, conforme o
+`nginx/default.conf.template`:
 
 ```text
-navegador → Funnel (HTTPS) → Caddy ─┬─ /api/*      API
+navegador → Funnel (HTTPS) → nginx ─┬─ /api/*      API
                                     ├─ /stemly/*   MinIO, só com presigned URL
                                     └─ o resto     página do Stemly
 ```
@@ -226,14 +227,33 @@ viaja por HTTPS). Os registros ficam em `logs/`.
 Com o MailHog, o e-mail de confirmação não chega à pessoa: copie o link em
 http://127.0.0.1:8026 e envie a ela. Assim, só entra quem você liberar.
 
+## Limite de pedidos por IP
+
+O nginx limita quantos pedidos cada IP pode fazer. O Funnel informa o IP real do visitante.
+
+| Limite por IP | Ritmo | Folga |
+| --- | --- | --- |
+| Login | 30 por minuto | 20 |
+| Cadastro e reenvio do e-mail | 6 por minuto | 30 |
+| Envio de música e mixagem | 12 por minuto | 5 |
+| API inteira | 10 por segundo | 40 |
+| Conexões abertas | 40 | |
+
+A folga são os pedidos que podem passar juntos antes de o ritmo valer. Quem passa do limite
+recebe 429. Depois de mudar o `nginx/default.conf.template`, rode
+`docker compose --profile share restart nginx`.
+
+O `Caddyfile`, usado antes do nginx, continua no projeto. Para voltar a ele, troque os dois
+perfis no `docker-compose.yml` e o nome no fim do `scripts/share.ps1`.
+
 ## Limite de tentativas de senha
 
 Cada conta aceita 5 senhas erradas em 15 minutos, contados da primeira. Depois disso, a API
 responde 429 até o prazo acabar, mesmo com a senha certa. Acertar a senha zera a contagem.
 
 - **Onde vale:** no login, na confirmação do cadastro e na exclusão da conta.
-- **Por conta, e não por IP:** atrás do Tailscale Funnel, todos podem chegar com o mesmo IP, e
-  uma pessoa bloquearia as outras. Em troca, quem souber um e-mail pode travar o login dele por
+- **Por conta, e não por IP:** quem usa o mesmo Wi-Fi chega com o mesmo IP, e uma pessoa
+  bloquearia as outras. Em troca, quem souber um e-mail pode travar o login dele por
   15 minutos.
 - **E-mails sem conta** também são contados, para o limite não revelar quais têm.
 - **Onde fica:** no Redis, que apaga cada contagem no fim do prazo. Sem ele, ninguém entra.

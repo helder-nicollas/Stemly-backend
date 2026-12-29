@@ -78,11 +78,10 @@ services:
       timeout: 5s
       retries: 15
 
-  # A porta de entrada para os testadores: site, API e áudios em um endereço só.
-  # Só sobe com o scripts/share.ps1.
+  # O Caddy fazia o papel do nginx abaixo. Fica aqui só para voltar atrás, se for preciso.
   caddy:
     image: caddy:2.11.9-alpine
-    profiles: ["share"]
+    profiles: ["caddy"]
     container_name: stemly-caddy
     ports:
       - "127.0.0.1:8080:8080"
@@ -90,6 +89,31 @@ services:
       S3_BUCKET: ${S3_BUCKET}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../Stemly-frontend/dist:/srv:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  # A porta de entrada para os testadores: site, API e áudios em um endereço só.
+  # Só sobe com o scripts/share.ps1.
+  nginx:
+    image: nginx:1.30.9-alpine
+    profiles: ["share"]
+    container_name: stemly-nginx
+    # Sem o MinIO na rede, o nginx não liga.
+    depends_on:
+      - minio
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      S3_BUCKET: ${S3_BUCKET}
+    extra_hosts:
+      # O Docker Desktop já conhece este nome, mas o Docker do Linux não.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - ../Stemly-frontend/dist:/srv:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]

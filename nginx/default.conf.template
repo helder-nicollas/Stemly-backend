@@ -1,0 +1,110 @@
+# O nginx troca ${S3_BUCKET} pelo nome do bucket ao ligar. Os outros $ são variáveis dele.
+
+# O Funnel manda o IP do visitante neste cabeçalho, e o pedido chega aqui pela rede do
+# Docker. Em uma VPS sem nada na frente, apague estas três linhas.
+set_real_ip_from 172.16.0.0/12;
+set_real_ip_from 192.168.0.0/16;
+real_ip_header X-Forwarded-For;
+
+# Cada limite só conta os pedidos em que a sua chave não fica vazia.
+map $uri $api_ip {
+    ~^/api/ $binary_remote_addr;
+}
+map $uri $login_ip {
+    /api/auth/login $binary_remote_addr;
+}
+map $uri $email_ip {
+    /api/auth/register           $binary_remote_addr;
+    /api/auth/confirmation-email $binary_remote_addr;
+}
+map $uri $heavy_ip {
+    /api/musics/separate             $binary_remote_addr;
+    ~^/api/separations/[^/]+/mix$    $binary_remote_addr;
+}
+
+limit_req_zone $api_ip   zone=api:10m   rate=10r/s;
+limit_req_zone $login_ip zone=login:10m rate=30r/m;
+limit_req_zone $email_ip zone=email:10m rate=6r/m;
+limit_req_zone $heavy_ip zone=heavy:10m rate=12r/m;
+limit_conn_zone $binary_remote_addr zone=connections:10m;
+
+server {
+    listen 8080;
+    root /srv;
+    server_tokens off;
+
+    # O burst é a folga para uma turma que usa o mesmo Wi-Fi, e portanto o mesmo IP.
+    limit_req zone=api   burst=40 nodelay;
+    limit_req zone=login burst=20 nodelay;
+    limit_req zone=email burst=30 nodelay;
+    limit_req zone=heavy burst=5  nodelay;
+    limit_req_status 429;
+    limit_conn connections 40;
+    limit_conn_status 429;
+
+    add_header_inherit merge;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+    # Pede aos buscadores para não listarem o site de teste.
+    add_header X-Robots-Tag noindex always;
+
+    gzip on;
+    gzip_proxied any;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # No formato dos erros da API, para o site mostrar a mensagem.
+    error_page 429 @too_many_requests;
+    location @too_many_requests {
+        default_type application/json;
+        return 429 '{"detail": "Muitos pedidos seguidos. Espere um pouco e tente de novo."}';
+    }
+    error_page 413 @too_large;
+    location @too_large {
+        default_type application/json;
+        return 413 '{"detail": "O arquivo é grande demais. O limite é de 50 MB."}';
+    }
+
+    # A documentação da API não é para os testadores.
+    location ~ ^/api/(docs|redoc|openapi\.json) {
+        return 404;
+    }
+
+    location /api/ {
+        proxy_pass http://host.docker.internal:8000/;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # Um pouco acima dos 50 MB da música, por causa do resto do formulário.
+        client_max_body_size 55m;
+        # A mixagem e o envio de uma música podem demorar.
+        proxy_read_timeout 120s;
+    }
+
+    # Só as presigned URLs chegam ao MinIO. O resto da API dele fica fechado.
+    location /${S3_BUCKET}/ {
+        if ($args !~ "(^|&)X-Amz-Signature=") {
+            return 404;
+        }
+        limit_except GET {
+            deny all;
+        }
+        proxy_pass http://minio:9000;
+        # A assinatura inclui o endereço que o navegador usou.
+        proxy_set_header Host $http_host;
+        # O login é da API, e o MinIO não precisa vê-lo.
+        proxy_set_header Cookie "";
+    }
+
+    # O nome destes arquivos muda a cada versão, então a cópia do navegador nunca envelhece.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # As páginas do site são criadas no navegador, então todas abrem o index.html.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control no-cache;
+    }
+}

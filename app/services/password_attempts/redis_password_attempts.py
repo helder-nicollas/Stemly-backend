@@ -15,8 +15,8 @@ WINDOW = timedelta(minutes=15)
 class RedisPasswordAttempts(PasswordAttempts):
     """Conta as tentativas de cada conta, em qualquer aparelho.
 
-    O limite não é por IP porque, atrás do Tailscale Funnel, todas as pessoas podem
-    chegar com o mesmo.
+    O limite não é por IP porque uma turma no mesmo Wi-Fi chega com o mesmo, e uma
+    pessoa bloquearia as outras.
     """
 
     def __init__(self, redis: Redis) -> None:

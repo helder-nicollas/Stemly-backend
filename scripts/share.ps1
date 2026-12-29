@@ -102,7 +102,7 @@ finally {
     foreach ($process in $processes) {
         if (-not $process.HasExited) { taskkill /T /F /PID $process.Id | Out-Null }
     }
-    if ($dockerTried) { docker compose --profile share stop caddy }
+    if ($dockerTried) { docker compose --profile share stop nginx }
     [void]$console::SetConsoleCtrlHandler([IntPtr]::Zero, $false)
     Pop-Location
 }
