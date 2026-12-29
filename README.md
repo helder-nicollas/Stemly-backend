@@ -190,6 +190,37 @@ poderia liberar, sem perceber, a conta que outra pessoa abriu com ele.
 O `SqlEmailTokens` serve para outros links, como o de recuperar a senha: basta outro `purpose`,
 que também entra na restrição da tabela.
 
+## Abrir para testadores
+
+O `scripts/share.ps1` deixa o Stemly deste computador em um endereço HTTPS público, pelo
+Tailscale Funnel. Requer o Tailscale instalado e conectado, e o `Stemly-frontend` ao lado
+desta pasta. Feche antes a API e os workers:
+
+```powershell
+.\scripts\share.ps1
+```
+
+O endereço vale enquanto o comando estiver aberto. O Ctrl+C fecha o endereço, a API e os
+workers. Para testar do mesmo jeito sem abrir ao público, use `-LocalOnly`: a página fica em
+http://localhost:8080.
+
+O Caddy recebe tudo no mesmo endereço e divide os pedidos, conforme o `Caddyfile`:
+
+```text
+navegador → Funnel (HTTPS) → Caddy ─┬─ /api/*      API
+                                    ├─ /stemly/*   MinIO, só com presigned URL
+                                    └─ o resto     página do Stemly
+```
+
+Postgres, Redis, MailHog e a página do MinIO continuam acessíveis só neste computador.
+
+O script troca três configurações, só para os processos que ele abre: `FRONTEND_URL` (os links
+dos e-mails), `S3_PUBLIC_URL` (os links dos áudios) e `COOKIE_SECURE` (o cookie de login só
+viaja por HTTPS). Os registros ficam em `logs/`.
+
+Com o MailHog, o e-mail de confirmação não chega à pessoa: copie o link em
+http://127.0.0.1:8026 e envie a ela. Assim, só entra quem você liberar.
+
 ## Fórmula de compasso
 
 O detector dá a cada batida uma nota de 0 a 1: o quanto ela parece abrir um compasso.

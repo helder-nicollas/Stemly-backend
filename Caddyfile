@@ -1,0 +1,51 @@
+{
+	admin off
+}
+
+# O Tailscale Funnel cuida do HTTPS e entrega os pedidos aqui.
+:8080 {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		# Pede aos buscadores para não listarem o site de teste.
+		X-Robots-Tag noindex
+	}
+
+	# A documentação da API não é para os testadores.
+	@docs path /api/docs* /api/redoc* /api/openapi.json
+	handle @docs {
+		respond 404
+	}
+
+	handle_path /api/* {
+		# Um pouco acima dos 50 MB da música, por causa do resto do formulário.
+		request_body {
+			max_size 55MB
+		}
+		reverse_proxy host.docker.internal:8000
+	}
+
+	# Só as presigned URLs chegam ao MinIO. O resto da API dele fica fechado.
+	@audio {
+		method GET HEAD
+		path /{$S3_BUCKET}/*
+		query X-Amz-Signature=*
+	}
+	handle @audio {
+		reverse_proxy minio:9000 {
+			# O login é da API, e o MinIO não precisa vê-lo.
+			header_up -Cookie
+		}
+	}
+	handle /{$S3_BUCKET}/* {
+		respond 404
+	}
+
+	# As páginas do site são criadas no navegador, então todas abrem o index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

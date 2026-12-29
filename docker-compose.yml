@@ -78,6 +78,25 @@ services:
       timeout: 5s
       retries: 15
 
+  # A porta de entrada para os testadores: site, API e áudios em um endereço só.
+  # Só sobe com o scripts/share.ps1.
+  caddy:
+    image: caddy:2.11.9-alpine
+    profiles: ["share"]
+    container_name: stemly-caddy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      S3_BUCKET: ${S3_BUCKET}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../Stemly-frontend/dist:/srv:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
 volumes:
   postgres_data:
   redis_data:

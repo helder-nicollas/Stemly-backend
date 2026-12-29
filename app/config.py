@@ -51,6 +51,8 @@ class S3Settings(BaseSettings):
     )
 
     endpoint_url: str
+    # O endereço do bucket para o navegador, se for diferente do que a API usa.
+    public_url: str = ""
     region: str
     access_key: str
     secret_key: str

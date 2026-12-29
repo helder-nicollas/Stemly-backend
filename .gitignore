@@ -13,3 +13,6 @@ __pycache__/
 storage/
 separated/
 .audio
+
+# Registros do scripts/share.ps1
+logs/

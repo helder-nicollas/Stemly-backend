@@ -7,6 +7,7 @@ from uuid import UUID
 
 import boto3
 from boto3.exceptions import Boto3Error
+from botocore.client import BaseClient
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -39,9 +40,19 @@ class S3MusicStorage:
 
     def __init__(self, settings: S3Settings) -> None:
         self._bucket = settings.bucket
-        self._client = boto3.client(
+        self._client = self._connect(settings, settings.endpoint_url)
+        # A assinatura do link inclui o endereço, então não dá para trocá-lo depois.
+        self._link_client = (
+            self._connect(settings, settings.public_url)
+            if settings.public_url
+            else self._client
+        )
+
+    @staticmethod
+    def _connect(settings: S3Settings, endpoint_url: str) -> BaseClient:
+        return boto3.client(
             "s3",
-            endpoint_url=settings.endpoint_url,
+            endpoint_url=endpoint_url,
             region_name=settings.region,
             aws_access_key_id=settings.access_key,
             aws_secret_access_key=settings.secret_key,
@@ -87,7 +98,7 @@ class S3MusicStorage:
 
     def locate(self, file_path: str) -> str:
         """Uma presigned URL. Quem tiver o link baixa o arquivo até ele vencer."""
-        return self._client.generate_presigned_url(
+        return self._link_client.generate_presigned_url(
             "get_object",
             Params={"Bucket": self._bucket, "Key": file_path},
             ExpiresIn=LINK_SECONDS,
