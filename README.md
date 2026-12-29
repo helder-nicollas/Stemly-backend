@@ -101,7 +101,8 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 - `GET /account/usage` conta as músicas e soma o tamanho dos arquivos, em bytes.
 - `POST /account/delete` apaga a conta, as músicas e os arquivos, sem volta. Pede a senha, e
   responde 422 se ela estiver errada. Durante uma separação, responde 409 e não apaga.
-- `GET /musics` lista as músicas com o andamento de cada uma.
+- `GET /musics` lista as músicas com o andamento de cada uma. Se a separação falhou,
+  `error_message` traz o motivo, pronto para mostrar.
 - `GET /musics/{music_id}` detalha uma música, com as separações e as faixas. Para o
   metrônomo, `beats` traz o tempo de cada batida, em segundos, e `downbeats`, as que abrem
   cada compasso. Os dois são `null` sem análise, e `[]` em uma música sem batida.

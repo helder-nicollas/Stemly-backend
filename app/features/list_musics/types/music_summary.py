@@ -10,3 +10,4 @@ class MusicSummary:
     duration_seconds: float
     created_at: datetime
     status: str | None
+    error_message: str | None

@@ -5,6 +5,9 @@ from uuid import UUID
 
 from app.features.detect_beats.types.beat_analysis import BeatAnalysis
 from app.features.detect_beats.types.original_music import OriginalMusic
+from app.features.process_separation.errors.damaged_audio_error import (
+    DamagedAudioError,
+)
 from app.features.process_separation.types.audio_separator import AudioSeparator
 from app.features.process_separation.types.process_separation_repository import (
     ProcessSeparationRepository,
@@ -39,12 +42,12 @@ class ProcessSeparationUseCase:
         logger.info("Separando %s", separation.id)
         try:
             stems = self._separate(separation)
-        except Exception:
-            # O detalhe técnico fica no log; o usuário recebe uma mensagem simples.
+        except Exception as error:
             logger.exception("Falha ao separar %s", separation.id)
             # O banco vem primeiro: se o armazenamento caiu, apagar também falha, e a
             # música não pode ficar presa em "processing".
-            self._repository.fail(separation.id, "Não foi possível separar a música")
+            message = self._explain(error, separation.original_path)
+            self._repository.fail(separation.id, message)
             self._storage.delete_stems(separation.music_id, separation.id)
             return
 
@@ -56,6 +59,17 @@ class ProcessSeparationUseCase:
 
         self._repository.complete(separation.id, stems)
         logger.info("Pronta: %s", separation.id)
+
+    @staticmethod
+    def _explain(error: Exception, original_path: str) -> str:
+        """Aparece para a pessoa, então diz o que fazer. O detalhe fica no log."""
+        if isinstance(error, DamagedAudioError):
+            audio_format = Path(original_path).suffix.removeprefix(".").upper()
+            return (
+                f"{audio_format} mal formatado. "
+                "Envie outro arquivo ou converta este para WAV ou FLAC."
+            )
+        return "Erro no nosso servidor. Apague esta música e envie de novo."
 
     def _separate(self, separation: StartedSeparation) -> dict[str, StemPaths]:
         """Separa em uma pasta temporária e guarda as faixas no armazenamento."""

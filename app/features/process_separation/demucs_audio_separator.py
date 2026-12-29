@@ -2,9 +2,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import soundfile
-from demucs.api import Separator, save_audio
+from demucs.api import LoadAudioError, Separator, save_audio
 from torch import Tensor
 
+from app.features.process_separation.errors.damaged_audio_error import (
+    DamagedAudioError,
+)
 from app.features.process_separation.types.audio_separator import AudioSeparator
 from app.features.process_separation.types.stem_files import StemFiles
 from app.utils.run_on_best_device import run_on_best_device
@@ -28,7 +31,10 @@ class DemucsAudioSeparator(AudioSeparator):
             _, stems = separator.separate_audio_file(source)
             return stems
 
-        stems = run_on_best_device(run)
+        try:
+            stems = run_on_best_device(run)
+        except LoadAudioError as error:
+            raise DamagedAudioError from error
 
         # Uma faixa pode passar do volume máximo do arquivo e distorcer. A redução é
         # a mesma para todas, para o equilíbrio entre elas continuar o da música.

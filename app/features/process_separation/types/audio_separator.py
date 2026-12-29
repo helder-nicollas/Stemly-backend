@@ -8,4 +8,5 @@ class AudioSeparator(ABC):
     @abstractmethod
     def separate(
         self, source: Path, output_dir: Path, model: str
-    ) -> dict[str, StemFiles]: ...
+    ) -> dict[str, StemFiles]:
+        """Lança DamagedAudioError quando o problema é o arquivo enviado."""

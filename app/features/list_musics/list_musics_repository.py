@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.orm import Session, defer, sessionmaker
 
 from app.database.models.music_model import MusicModel
@@ -14,16 +14,18 @@ class SqlListMusicsRepository(ListMusicsRepository):
         self._session_factory = session_factory
 
     def list_by_user(self, user_id: UUID) -> list[MusicSummary]:
-        latest_status = (
-            select(SeparationModel.status)
+        latest = (
+            select(SeparationModel.status, SeparationModel.error_message)
             .where(SeparationModel.music_id == MusicModel.id)
             .order_by(SeparationModel.created_at.desc())
             .limit(1)
-            .scalar_subquery()
+            .lateral()
         )
         with self._session_factory() as session:
             rows = session.execute(
-                select(MusicModel, latest_status)
+                select(MusicModel, latest.c.status, latest.c.error_message)
+                # LEFT JOIN: uma música sem separação também aparece.
+                .outerjoin(latest, true())
                 .options(
                     # São centenas de números que a lista não usa.
                     defer(MusicModel.beats),
@@ -40,6 +42,7 @@ class SqlListMusicsRepository(ListMusicsRepository):
                     duration_seconds=music.duration_seconds,
                     created_at=music.created_at,
                     status=status,
+                    error_message=error_message,
                 )
-                for music, status in rows
+                for music, status, error_message in rows
             ]
