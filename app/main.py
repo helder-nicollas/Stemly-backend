@@ -2,7 +2,7 @@ from fastapi import FastAPI
 
 from app.errors.handlers.error_response import ErrorResponse
 from app.errors.handlers.register_error_handlers import register_error_handlers
-from app.routes import router
+from app.routes.main import router
 
 app = FastAPI(
     title="Stemly API",

@@ -279,7 +279,7 @@ junto, em `app/features/<feature>/`, mesmo que outra feature também a use. Ao l
 ```text
 app/
   main.py          cria a API
-  routes.py        as URLs, em um lugar só
+  routes/          as URLs e os controllers, um arquivo por domínio
   dependencies.py  os objetos criados uma vez e usados por várias features
   celery_app.py    configuração da fila
   config/          lê as configurações do .env
@@ -318,23 +318,27 @@ Por dentro, as features seguem o mesmo desenho:
 
 ```text
 login_user/
-  build_login_user_controller.py  monta o controller com as dependências
-  login_user_controller.py        traduz HTTP para o caso de uso
-  login_user_request.py           o corpo do pedido
-  login_user_use_case.py          a regra
-  login_user_repository.py        fala com o banco
-  types/                          interfaces e dados desta feature
-  errors/                         erros desta feature
+  login_user_controller.py  traduz HTTP para o caso de uso
+  login_user_request.py     o corpo do pedido
+  login_user_use_case.py    a regra
+  login_user_repository.py  fala com o banco
+  types/                    interfaces e dados desta feature
+  errors/                   erros desta feature
 ```
 
-Cada arquivo tem uma classe ou uma função, com o mesmo nome dele. As exceções são o
-`routes.py`, que mantém todas as URLs juntas, os scripts que rodam com `python -m` e a
-`utils/`, onde a interface fica no mesmo arquivo da classe.
+Cada arquivo tem uma classe ou uma função, com o mesmo nome dele. As exceções são a
+pasta `routes/`, que junta as URLs e a montagem de cada domínio, os scripts que rodam com
+`python -m` e a `utils/`, onde a interface fica no mesmo arquivo da classe.
 
 Na API, uma requisição percorre `routes → controller → use_case → repository`. No
-worker, a tarefa do Celery (`process_separation_task.py`) faz o papel do controller.
+worker, a tarefa do Celery (`process_separation_task.py`) faz o papel do controller, e o
+`build_process_separation_use_case.py` monta o caso de uso só na primeira música. Assim a
+API não carrega o PyTorch.
+
+Cada controller é criado uma vez, quando a API liga, e atende todos os pedidos. Por isso,
+nenhuma classe dele pode guardar dados de um pedido.
 
 O caso de uso não importa FastAPI, Celery, Demucs nem banco. Ele pede uma interface, uma
-classe `ABC`, e o `build_...` entrega a implementação. Assim dá para
-testar a regra sozinha e trocar qualquer uma dessas peças sem mexer nela. Se faltar um
+classe `ABC`, e o arquivo de rotas entrega a implementação, logo acima da URL. Assim dá
+para testar a regra sozinha e trocar qualquer uma dessas peças sem mexer nela. Se faltar um
 método na implementação, o Python dá erro ao criar o objeto.
