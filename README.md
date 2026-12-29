@@ -166,6 +166,10 @@ http://127.0.0.1:8026. Elas somem quando o container para. Para testar:
 python -m app.services.mailer.send_test_email joao@email.com
 ```
 
+Para enviar de verdade por um Gmail, preencha o bloco do Gmail no `.env` e reinicie os workers. A
+conta precisa da verificação em duas etapas e de uma senha de app. Com isso, os links chegam
+sozinhos, e qualquer pessoa com o endereço do site consegue criar uma conta.
+
 Para criar um e-mail, faça um `.html` e um `.txt` em `app/services/mailer/templates/` e uma tarefa com
 o `@email_task`, e inclua o módulo dela em `app/celery_app.py`. Em produção, mude as
 variáveis `SMTP_` do `.env`.
