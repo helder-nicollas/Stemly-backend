@@ -35,6 +35,11 @@ from app.features.separate_music.separate_music_use_case import (
     UnsupportedFormatError,
 )
 from app.music_storage.s3_music_storage import StorageUnavailableError
+from app.password_attempts import (
+    WINDOW,
+    AttemptsUnavailableError,
+    TooManyAttemptsError,
+)
 from app.queue_errors import QueueUnavailableError
 from app.security import InvalidTokenError
 
@@ -55,6 +60,15 @@ class ErrorResponse(BaseModel):
 APP_ERRORS: dict[type[Exception], tuple[HTTPStatus, str]] = {
     InvalidTokenError: (HTTPStatus.UNAUTHORIZED, "Faça login"),
     InvalidCredentialsError: (HTTPStatus.UNAUTHORIZED, "E-mail ou senha incorretos"),
+    TooManyAttemptsError: (
+        HTTPStatus.TOO_MANY_REQUESTS,
+        f"Muitas tentativas. Espere {int(WINDOW.total_seconds() // 60)} minutos "
+        "e tente de novo",
+    ),
+    AttemptsUnavailableError: (
+        HTTPStatus.SERVICE_UNAVAILABLE,
+        "Não foi possível conferir a senha. Tente de novo em instantes",
+    ),
     EmailNotConfirmedError: (
         HTTPStatus.FORBIDDEN,
         "Confirme seu e-mail para entrar",

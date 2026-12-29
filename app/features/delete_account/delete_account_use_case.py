@@ -23,6 +23,12 @@ class PasswordVerifier(Protocol):
     def verify(self, password: str, password_hash: str | None) -> bool: ...
 
 
+class PasswordAttempts(Protocol):
+    def register(self, account: str) -> None: ...
+
+    def clear(self, account: str) -> None: ...
+
+
 class MusicFiles(Protocol):
     def delete_music(self, music_id: UUID) -> None: ...
 
@@ -33,15 +39,19 @@ class DeleteAccountUseCase:
         repository: DeleteAccountRepository,
         verifier: PasswordVerifier,
         storage: MusicFiles,
+        attempts: PasswordAttempts,
     ) -> None:
         self._repository = repository
         self._verifier = verifier
         self._storage = storage
+        self._attempts = attempts
 
     def execute(self, user_id: UUID, password: str) -> None:
+        self._attempts.register(str(user_id))
         password_hash = self._repository.find_password_hash(user_id)
         if not self._verifier.verify(password, password_hash):
             raise WrongPasswordError
+        self._attempts.clear(str(user_id))
 
         music_ids = self._repository.delete_unless_processing(user_id)
         if music_ids is None:

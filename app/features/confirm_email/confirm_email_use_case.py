@@ -22,6 +22,12 @@ class PasswordVerifier(Protocol):
     def verify(self, password: str, password_hash: str | None) -> bool: ...
 
 
+class PasswordAttempts(Protocol):
+    def register(self, account: str) -> None: ...
+
+    def clear(self, account: str) -> None: ...
+
+
 class TokenIssuer(Protocol):
     def issue(self, user_id: UUID) -> str: ...
 
@@ -38,10 +44,12 @@ class ConfirmEmailUseCase:
         repository: ConfirmEmailRepository,
         verifier: PasswordVerifier,
         tokens: TokenIssuer,
+        attempts: PasswordAttempts,
     ) -> None:
         self._repository = repository
         self._verifier = verifier
         self._tokens = tokens
+        self._attempts = attempts
 
     def find_email(self, token: str) -> str:
         """Só consulta. Um leitor de e-mail que abre links sozinho não gasta o link."""
@@ -55,8 +63,10 @@ class ConfirmEmailUseCase:
         conta que outra pessoa abriu com ele.
         """
         confirmation = self._find(token)
+        self._attempts.register(confirmation.email)
         if not self._verifier.verify(password, confirmation.password_hash):
             raise WrongConfirmationPasswordError
+        self._attempts.clear(confirmation.email)
         if not self._repository.confirm(token, confirmation):
             raise InvalidLinkError
         return self._tokens.issue(confirmation.user_id)

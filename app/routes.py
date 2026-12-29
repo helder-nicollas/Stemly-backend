@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, UploadFile, status
+from redis import Redis
 
 from app.access_token_cookie import AccessTokenCookie
 from app.config import Settings
@@ -138,11 +139,15 @@ from app.features.update_profile.update_profile_repository import (
 )
 from app.features.update_profile.update_profile_use_case import UpdateProfileUseCase
 from app.music_storage import get_music_storage
+from app.password_attempts import RedisPasswordAttempts
 from app.security import Argon2PasswordHasher
 
 router = APIRouter()
 
 password_hasher = Argon2PasswordHasher()
+password_attempts = RedisPasswordAttempts(
+    Redis.from_url(Settings().redis_url, socket_connect_timeout=2, socket_timeout=2)
+)
 access_token_cookie = AccessTokenCookie(secure=Settings().cookie_secure)
 
 
@@ -211,6 +216,7 @@ def get_confirm_email_controller() -> ConfirmEmailController:
             repository=SqlConfirmEmailRepository(SessionFactory),
             verifier=password_hasher,
             tokens=token_service,
+            attempts=password_attempts,
         ),
         cookie=access_token_cookie,
     )
@@ -222,6 +228,7 @@ def get_login_user_controller() -> LoginUserController:
             repository=SqlLoginUserRepository(SessionFactory),
             verifier=password_hasher,
             tokens=token_service,
+            attempts=password_attempts,
         ),
         cookie=access_token_cookie,
     )
@@ -253,6 +260,7 @@ def get_delete_account_controller() -> DeleteAccountController:
             repository=SqlDeleteAccountRepository(SessionFactory),
             verifier=password_hasher,
             storage=get_music_storage(),
+            attempts=password_attempts,
         ),
         cookie=access_token_cookie,
     )

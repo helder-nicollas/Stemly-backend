@@ -221,6 +221,20 @@ viaja por HTTPS). Os registros ficam em `logs/`.
 Com o MailHog, o e-mail de confirmação não chega à pessoa: copie o link em
 http://127.0.0.1:8026 e envie a ela. Assim, só entra quem você liberar.
 
+## Limite de tentativas de senha
+
+Cada conta aceita 5 senhas erradas em 15 minutos, contados da primeira. Depois disso, a API
+responde 429 até o prazo acabar, mesmo com a senha certa. Acertar a senha zera a contagem.
+
+- **Onde vale:** no login, na confirmação do cadastro e na exclusão da conta.
+- **Por conta, e não por IP:** atrás do Tailscale Funnel, todos podem chegar com o mesmo IP, e
+  uma pessoa bloquearia as outras. Em troca, quem souber um e-mail pode travar o login dele por
+  15 minutos.
+- **E-mails sem conta** também são contados, para o limite não revelar quais têm.
+- **Onde fica:** no Redis, que apaga cada contagem no fim do prazo. Sem ele, ninguém entra.
+
+Os números ficam em `app/password_attempts.py`.
+
 ## Fórmula de compasso
 
 O detector dá a cada batida uma nota de 0 a 1: o quanto ela parece abrir um compasso.
@@ -265,6 +279,7 @@ app/
   access_token_cookie.py  grava e apaga o cookie de login
   current_user.py        descobre o usuário logado pelo cookie
   security.py            hash de senha e token JWT
+  password_attempts.py   limita as senhas erradas
   email_tokens.py        links de uso único enviados por e-mail
   queue_errors.py        erro da fila fora do ar
   music_storage/         guarda os áudios no bucket ou em storage/
