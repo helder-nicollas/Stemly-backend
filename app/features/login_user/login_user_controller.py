@@ -1,13 +1,8 @@
 from fastapi import Response
-from pydantic import BaseModel, EmailStr, Field
 
-from app.access_token_cookie import AccessTokenCookie
+from app.features.login_user.login_user_request import LoginUserRequest
 from app.features.login_user.login_user_use_case import LoginUserUseCase
-
-
-class LoginUserRequest(BaseModel):
-    email: EmailStr
-    password: str = Field(max_length=128)
+from app.utils.access_token_cookie import AccessTokenCookie
 
 
 class LoginUserController:

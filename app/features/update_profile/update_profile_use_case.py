@@ -1,11 +1,9 @@
-from typing import Protocol
 from uuid import UUID
 
-from app.features.get_profile.get_profile_use_case import Profile
-
-
-class UpdateProfileRepository(Protocol):
-    def rename(self, user_id: UUID, name: str) -> Profile: ...
+from app.features.get_profile.types.profile import Profile
+from app.features.update_profile.types.update_profile_repository import (
+    UpdateProfileRepository,
+)
 
 
 class UpdateProfileUseCase:

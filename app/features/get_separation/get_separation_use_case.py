@@ -1,24 +1,12 @@
-from dataclasses import dataclass
-from typing import Protocol
 from uuid import UUID
 
-
-class SeparationNotFoundError(Exception):
-    """A separação não existe ou pertence a outro usuário."""
-
-
-@dataclass(frozen=True)
-class SeparationDetails:
-    id: UUID
-    music_id: UUID
-    title: str
-    status: str
-    error_message: str | None
-    stems: list[str]
-
-
-class GetSeparationRepository(Protocol):
-    def find(self, separation_id: UUID, user_id: UUID) -> SeparationDetails | None: ...
+from app.features.get_separation.errors.separation_not_found_error import (
+    SeparationNotFoundError,
+)
+from app.features.get_separation.types.get_separation_repository import (
+    GetSeparationRepository,
+)
+from app.features.get_separation.types.separation_details import SeparationDetails
 
 
 class GetSeparationUseCase:

@@ -34,10 +34,10 @@ bucket dos áudios:
 ```powershell
 docker compose up -d --wait
 alembic upgrade head
-python -m app.music_storage.create_bucket
+python -m app.services.music_storage.create_bucket
 ```
 
-As tabelas são definidas em `app/database/models.py`. Depois de mudar esse arquivo,
+As tabelas são definidas em `app/database/models/`. Depois de mudar uma,
 gere uma migration, revise o que foi criado em `migrations/versions/` e aplique:
 
 ```powershell
@@ -122,7 +122,7 @@ rotas abaixo exigem login, e cada pessoa vê só as próprias músicas:
 
 Todo erro responde `{"detail": "mensagem"}`. Os de validação trazem também uma lista
 `errors`, com `field` e `message`. As mensagens e os status ficam em
-`app/error_handlers.py`.
+`app/errors/handlers/app_errors.py`.
 
 ## Onde ficam os áudios
 
@@ -138,7 +138,7 @@ Trocar essa opção não leva os arquivos de um lugar para o outro. Para passar 
 pasta:
 
 ```powershell
-python -m app.music_storage.copy_to_bucket
+python -m app.services.music_storage.copy_to_bucket
 ```
 
 Depois troque a opção e reinicie a API e o worker, para os dois usarem o mesmo lugar.
@@ -163,10 +163,10 @@ Nesta máquina, quem recebe é o MailHog: ele não envia nada de verdade e mostr
 http://127.0.0.1:8026. Elas somem quando o container para. Para testar:
 
 ```powershell
-python -m app.mailer.send_test_email joao@email.com
+python -m app.services.mailer.send_test_email joao@email.com
 ```
 
-Para criar um e-mail, faça um `.html` e um `.txt` em `app/mailer/templates/` e uma tarefa com
+Para criar um e-mail, faça um `.html` e um `.txt` em `app/services/mailer/templates/` e uma tarefa com
 o `@email_task`, e inclua o módulo dela em `app/celery_app.py`. Em produção, mude as
 variáveis `SMTP_` do `.env`.
 
@@ -183,7 +183,7 @@ A senha é pedida porque o link só prova de quem é o e-mail. Sem ela, o dono d
 poderia liberar, sem perceber, a conta que outra pessoa abriu com ele.
 
 - **Validade:** 24 horas e um uso. Um link novo cancela os anteriores.
-- **Limite:** um envio por minuto e 5 por dia para cada e-mail. Fica em `app/email_tokens.py`.
+- **Limite:** um envio por minuto e 5 por dia para cada e-mail. Fica em `app/services/email_tokens/sql_email_tokens.py`.
 - **Cadastro repetido:** se o e-mail não foi confirmado, o novo substitui o antigo.
 - **Sem o worker de e-mails:** o cadastro é aceito, mas o link só sai quando ele voltar.
 
@@ -233,7 +233,7 @@ responde 429 até o prazo acabar, mesmo com a senha certa. Acertar a senha zera 
 - **E-mails sem conta** também são contados, para o limite não revelar quais têm.
 - **Onde fica:** no Redis, que apaga cada contagem no fim do prazo. Sem ele, ninguém entra.
 
-Os números ficam em `app/password_attempts.py`.
+Os números ficam em `app/services/password_attempts/redis_password_attempts.py`.
 
 ## Fórmula de compasso
 
@@ -267,48 +267,68 @@ ruff format .
 ## Arquitetura
 
 Clean architecture com um pacote por feature: tudo de uma funcionalidade fica
-junto, em `app/features/<feature>/`.
+junto, em `app/features/<feature>/`, mesmo que outra feature também a use. Ao lado de
+`features/` fica só o que não é de nenhuma, como senha, token, armazenamento e e-mail.
 
 ```text
 app/
-  main.py                cria a API
-  routes.py              URLs e montagem das dependências
-  celery_app.py          configuração da fila
-  config.py              lê as configurações do .env
-  error_handlers.py      transforma cada erro em resposta HTTP
-  access_token_cookie.py  grava e apaga o cookie de login
-  current_user.py        descobre o usuário logado pelo cookie
-  security.py            hash de senha e token JWT
-  password_attempts.py   limita as senhas erradas
-  email_tokens.py        links de uso único enviados por e-mail
-  queue_errors.py        erro da fila fora do ar
-  music_storage/         guarda os áudios no bucket ou em storage/
-  mailer/                monta e envia os e-mails
-  database/              tabelas e conexão
+  main.py          cria a API
+  routes.py        as URLs, em um lugar só
+  dependencies.py  os objetos criados uma vez e usados por várias features
+  celery_app.py    configuração da fila
+  config/          lê as configurações do .env
+  database/        conexão e tabelas, uma por arquivo em models/
+  errors/          erros que não são de uma feature só
+    handlers/      transformam cada erro em resposta HTTP
+  services/        uma pasta por serviço compartilhado, com os types/ dele
+    jwt_token/             cria e lê o token de login
+    password_attempts/     limita as senhas erradas
+    email_tokens/          links de uso único enviados por e-mail
+    music_storage/         guarda os áudios no bucket ou em storage/
+    mailer/                monta e envia os e-mails
+  utils/           demais funções e classes de apoio, como o hash de senha
   features/
-    register_user/       cadastro
+    register_user/         cadastro
     request_confirmation/  envia o link para confirmar o cadastro
-    confirm_email/       confirma o cadastro pelo link
-    login_user/          login e logout
-    get_profile/         dados de quem está logado
-    update_profile/      troca o nome
-    get_account_usage/   conta as músicas e o espaço usado
-    delete_account/      apaga a conta, as músicas e os arquivos
-    list_musics/         lista as músicas do usuário
-    get_music/           detalha uma música
-    change_time_signature/  corrige a fórmula de compasso
-    delete_music/        apaga uma música e os arquivos
-    separate_music/      recebe a música e publica o pedido na fila
-    process_separation/  tarefa do worker: separa a música com o Demucs
-    detect_beats/        detecta as batidas com o Beat This!, para o metrônomo
-    get_separation/      consulta o andamento
-    get_stem/            toca uma faixa ou a baixa em WAV
-    download_mix/        mistura as faixas em um MP3
+    confirm_email/         confirma o cadastro pelo link
+    login_user/            login e logout
+    get_profile/           dados de quem está logado
+    update_profile/        troca o nome
+    get_account_usage/     conta as músicas e o espaço usado
+    delete_account/        apaga a conta, as músicas e os arquivos
+    list_musics/           lista as músicas do usuário
+    get_music/             detalha uma música
+    change_time_signature/ corrige a fórmula de compasso
+    delete_music/          apaga uma música e os arquivos
+    separate_music/        recebe a música e publica o pedido na fila
+    process_separation/    tarefa do worker: separa a música com o Demucs
+    detect_beats/          detecta as batidas com o Beat This!, para o metrônomo
+    get_separation/        consulta o andamento
+    get_stem/              toca uma faixa ou a baixa em WAV
+    download_mix/          mistura as faixas em um MP3
 ```
+
+Por dentro, as features seguem o mesmo desenho:
+
+```text
+login_user/
+  build_login_user_controller.py  monta o controller com as dependências
+  login_user_controller.py        traduz HTTP para o caso de uso
+  login_user_request.py           o corpo do pedido
+  login_user_use_case.py          a regra
+  login_user_repository.py        fala com o banco
+  types/                          interfaces e dados desta feature
+  errors/                         erros desta feature
+```
+
+Cada arquivo tem uma classe ou uma função, com o mesmo nome dele. As exceções são o
+`routes.py`, que mantém todas as URLs juntas, os scripts que rodam com `python -m` e a
+`utils/`, onde a interface fica no mesmo arquivo da classe.
 
 Na API, uma requisição percorre `routes → controller → use_case → repository`. No
 worker, a tarefa do Celery (`process_separation_task.py`) faz o papel do controller.
 
-O caso de uso não importa FastAPI, Celery, Demucs nem banco. Ele declara do que
-precisa em um `Protocol`, e `routes.py` ou a tarefa entrega a implementação. Assim
-dá para testar a regra sozinha e trocar qualquer uma dessas peças sem mexer nela.
+O caso de uso não importa FastAPI, Celery, Demucs nem banco. Ele pede uma interface, uma
+classe `ABC`, e o `build_...` entrega a implementação. Assim dá para
+testar a regra sozinha e trocar qualquer uma dessas peças sem mexer nela. Se faltar um
+método na implementação, o Python dá erro ao criar o objeto.

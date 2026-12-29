@@ -1,17 +1,11 @@
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
-
+from app.features.get_account_usage.get_account_usage_response import (
+    GetAccountUsageResponse,
+)
 from app.features.get_account_usage.get_account_usage_use_case import (
     GetAccountUsageUseCase,
 )
-
-
-class GetAccountUsageResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    musics_count: int
-    storage_bytes: int
 
 
 class GetAccountUsageController:

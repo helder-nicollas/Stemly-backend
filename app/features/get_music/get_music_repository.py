@@ -4,11 +4,15 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel, SeparationModel, StemModel
-from app.features.get_music.get_music_use_case import MusicDetails, MusicSeparation
+from app.database.models.music_model import MusicModel
+from app.database.models.separation_model import SeparationModel
+from app.database.models.stem_model import StemModel
+from app.features.get_music.types.get_music_repository import GetMusicRepository
+from app.features.get_music.types.music_details import MusicDetails
+from app.features.get_music.types.music_separation import MusicSeparation
 
 
-class SqlGetMusicRepository:
+class SqlGetMusicRepository(GetMusicRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

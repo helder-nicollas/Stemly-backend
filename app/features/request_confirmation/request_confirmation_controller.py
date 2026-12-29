@@ -1,12 +1,9 @@
-from pydantic import BaseModel, EmailStr
-
+from app.features.request_confirmation.request_confirmation_request import (
+    RequestConfirmationRequest,
+)
 from app.features.request_confirmation.request_confirmation_use_case import (
     RequestConfirmationUseCase,
 )
-
-
-class RequestConfirmationRequest(BaseModel):
-    email: EmailStr
 
 
 class RequestConfirmationController:

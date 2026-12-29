@@ -5,13 +5,14 @@ import soundfile
 from demucs.api import Separator, save_audio
 from torch import Tensor
 
-from app.compute import run_on_best_device
-from app.features.process_separation.process_separation_use_case import StemFiles
+from app.features.process_separation.types.audio_separator import AudioSeparator
+from app.features.process_separation.types.stem_files import StemFiles
+from app.utils.run_on_best_device import run_on_best_device
 
 MP3_BITRATE = 192
 
 
-class DemucsAudioSeparator:
+class DemucsAudioSeparator(AudioSeparator):
     def __init__(self) -> None:
         self._separators: dict[str, Separator] = {}
 

@@ -1,58 +1,20 @@
-from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager, ExitStack
-from dataclasses import dataclass
+from contextlib import ExitStack
 from pathlib import Path
-from typing import Protocol
 from uuid import UUID
 
-
-class StemNotFoundError(Exception):
-    """A faixa não existe ou pertence a outro usuário."""
-
-
-@dataclass(frozen=True)
-class Stem:
-    type: str
-    music_title: str
-    file_path: str
-    stream_path: str
-
-
-@dataclass(frozen=True)
-class StemDownload:
-    name: str
-    size: int
-    chunks: Iterator[bytes]
-    # Apaga a cópia temporária. Quem envia chama no fim, mesmo se o envio parar no meio.
-    close: Callable[[], None]
-
-
-class GetStemRepository(Protocol):
-    def find(self, separation_id: UUID, type: str, user_id: UUID) -> Stem | None: ...
-
-
-class StemFileStorage(Protocol):
-    def locate(self, file_path: str) -> Path | str: ...
-
-    def local_copy(self, file_path: str) -> AbstractContextManager[Path]: ...
-
-
-class WavAudio(Protocol):
-    # O tamanho do arquivo WAV, em bytes.
-    size: int
-
-    def chunks(self) -> Iterator[bytes]: ...
-
-
-class WavConverter(Protocol):
-    def open(self, source: Path) -> AbstractContextManager[WavAudio]: ...
+from app.features.get_stem.errors.stem_not_found_error import StemNotFoundError
+from app.features.get_stem.types.get_stem_repository import GetStemRepository
+from app.features.get_stem.types.stem import Stem
+from app.features.get_stem.types.stem_download import StemDownload
+from app.features.get_stem.types.wav_converter import WavConverter
+from app.services.music_storage.types.music_storage import MusicStorage
 
 
 class GetStemUseCase:
     def __init__(
         self,
         repository: GetStemRepository,
-        storage: StemFileStorage,
+        storage: MusicStorage,
         converter: WavConverter,
     ) -> None:
         self._repository = repository

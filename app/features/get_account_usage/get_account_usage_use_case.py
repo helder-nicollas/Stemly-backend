@@ -1,25 +1,15 @@
-from dataclasses import dataclass
-from typing import Protocol
 from uuid import UUID
 
-
-@dataclass(frozen=True)
-class AccountUsage:
-    musics_count: int
-    storage_bytes: int
-
-
-class GetAccountUsageRepository(Protocol):
-    def list_music_ids(self, user_id: UUID) -> list[UUID]: ...
-
-
-class MusicSizes(Protocol):
-    def music_size(self, music_id: UUID) -> int: ...
+from app.features.get_account_usage.types.account_usage import AccountUsage
+from app.features.get_account_usage.types.get_account_usage_repository import (
+    GetAccountUsageRepository,
+)
+from app.services.music_storage.types.music_storage import MusicStorage
 
 
 class GetAccountUsageUseCase:
     def __init__(
-        self, repository: GetAccountUsageRepository, storage: MusicSizes
+        self, repository: GetAccountUsageRepository, storage: MusicStorage
     ) -> None:
         self._repository = repository
         self._storage = storage

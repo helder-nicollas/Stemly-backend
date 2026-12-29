@@ -1,20 +1,7 @@
-from dataclasses import dataclass
-from datetime import datetime
-from typing import Protocol
 from uuid import UUID
 
-
-@dataclass(frozen=True)
-class MusicSummary:
-    id: UUID
-    title: str
-    duration_seconds: float
-    created_at: datetime
-    status: str | None
-
-
-class ListMusicsRepository(Protocol):
-    def list_by_user(self, user_id: UUID) -> list[MusicSummary]: ...
+from app.features.list_musics.types.list_musics_repository import ListMusicsRepository
+from app.features.list_musics.types.music_summary import MusicSummary
 
 
 class ListMusicsUseCase:

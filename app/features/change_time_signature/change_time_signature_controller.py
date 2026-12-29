@@ -1,22 +1,14 @@
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
-
+from app.features.change_time_signature.change_time_signature_request import (
+    ChangeTimeSignatureRequest,
+)
+from app.features.change_time_signature.change_time_signature_response import (
+    ChangeTimeSignatureResponse,
+)
 from app.features.change_time_signature.change_time_signature_use_case import (
     ChangeTimeSignatureUseCase,
 )
-from app.features.detect_beats.time_signature import TimeSignature
-
-
-class ChangeTimeSignatureRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    time_signature: TimeSignature
-
-
-class ChangeTimeSignatureResponse(BaseModel):
-    time_signature: TimeSignature
-    downbeats: list[float]
 
 
 class ChangeTimeSignatureController:

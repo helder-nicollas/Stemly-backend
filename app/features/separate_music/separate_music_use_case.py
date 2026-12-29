@@ -1,64 +1,29 @@
-from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO, Protocol
+from typing import BinaryIO
 from uuid import UUID, uuid4
 
-from app.queue_errors import QueueUnavailableError
+from app.errors.queue_unavailable_error import QueueUnavailableError
+from app.features.separate_music.errors.file_too_large_error import FileTooLargeError
+from app.features.separate_music.errors.unreadable_audio_error import (
+    UnreadableAudioError,
+)
+from app.features.separate_music.errors.unsupported_format_error import (
+    UnsupportedFormatError,
+)
+from app.features.separate_music.types.audio_inspector import AudioInspector
+from app.features.separate_music.types.new_music import NewMusic
+from app.features.separate_music.types.queued_separation import QueuedSeparation
+from app.features.separate_music.types.separate_music_repository import (
+    SeparateMusicRepository,
+)
+from app.features.separate_music.types.separation_queue import SeparationQueue
+from app.services.music_storage.types.music_storage import MusicStorage
 
 ALLOWED_EXTENSIONS = {".mp3", ".wav", ".flac"}
+
 MAX_SIZE_BYTES = 50 * 1024 * 1024
+
 MODEL = "htdemucs"
-
-
-class UnsupportedFormatError(Exception):
-    """A extensão do arquivo não é aceita."""
-
-
-class FileTooLargeError(Exception):
-    """O arquivo passa do tamanho máximo."""
-
-
-class UnreadableAudioError(Exception):
-    """O arquivo não contém um áudio que dê para ler."""
-
-
-@dataclass(frozen=True)
-class NewMusic:
-    id: UUID
-    user_id: UUID
-    title: str
-    original_filename: str
-    file_path: str
-    duration_seconds: float
-
-
-@dataclass(frozen=True)
-class QueuedSeparation:
-    id: UUID
-    music_id: UUID
-    status: str
-
-
-class AudioInspector(Protocol):
-    def duration_seconds(self, content: BinaryIO, extension: str) -> float | None: ...
-
-
-class MusicStorage(Protocol):
-    def save_original(
-        self, music_id: UUID, content: BinaryIO, extension: str
-    ) -> str: ...
-
-    def delete_music(self, music_id: UUID) -> None: ...
-
-
-class SeparateMusicRepository(Protocol):
-    def create(self, music: NewMusic, model: str) -> QueuedSeparation: ...
-
-    def delete(self, separation: QueuedSeparation) -> None: ...
-
-
-class SeparationQueue(Protocol):
-    def publish(self, separation_id: UUID) -> None: ...
 
 
 class SeparateMusicUseCase:

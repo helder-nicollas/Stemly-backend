@@ -3,11 +3,15 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel, SeparationModel
-from app.features.delete_music.delete_music_use_case import DeleteResult
+from app.database.models.music_model import MusicModel
+from app.database.models.separation_model import SeparationModel
+from app.features.delete_music.types.delete_music_repository import (
+    DeleteMusicRepository,
+)
+from app.features.delete_music.types.delete_result import DeleteResult
 
 
-class SqlDeleteMusicRepository:
+class SqlDeleteMusicRepository(DeleteMusicRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

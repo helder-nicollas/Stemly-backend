@@ -5,8 +5,10 @@ from typing import BinaryIO
 
 import sphn
 
+from app.features.separate_music.types.audio_inspector import AudioInspector
 
-class SphnAudioInspector:
+
+class SphnAudioInspector(AudioInspector):
     def duration_seconds(self, content: BinaryIO, extension: str) -> float | None:
         """Devolve None quando o arquivo não é um áudio legível."""
         # O sphn só lê arquivos com caminho, e o do envio pode estar só na memória.

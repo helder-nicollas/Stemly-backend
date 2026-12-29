@@ -1,27 +1,6 @@
-from typing import Annotated
-from uuid import UUID
-
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
-
+from app.features.register_user.register_user_request import RegisterUserRequest
+from app.features.register_user.register_user_response import RegisterUserResponse
 from app.features.register_user.register_user_use_case import RegisterUserUseCase
-
-Name = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-]
-
-
-class RegisterUserRequest(BaseModel):
-    name: Name
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
-
-
-class RegisterUserResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    name: str
-    email: str
 
 
 class RegisterUserController:

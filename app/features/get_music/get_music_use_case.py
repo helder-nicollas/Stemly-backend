@@ -1,39 +1,8 @@
-from dataclasses import dataclass
-from datetime import datetime
-from typing import Protocol
 from uuid import UUID
 
-
-class MusicNotFoundError(Exception):
-    """A música não existe ou pertence a outro usuário."""
-
-
-@dataclass(frozen=True)
-class MusicSeparation:
-    id: UUID
-    model: str
-    status: str
-    error_message: str | None
-    created_at: datetime
-    finished_at: datetime | None
-    stems: list[str]
-
-
-@dataclass(frozen=True)
-class MusicDetails:
-    id: UUID
-    title: str
-    original_filename: str
-    duration_seconds: float
-    created_at: datetime
-    beats: list[float] | None
-    downbeats: list[float] | None
-    time_signature: str | None
-    separations: list[MusicSeparation]
-
-
-class GetMusicRepository(Protocol):
-    def find(self, music_id: UUID, user_id: UUID) -> MusicDetails | None: ...
+from app.features.get_music.errors.music_not_found_error import MusicNotFoundError
+from app.features.get_music.types.get_music_repository import GetMusicRepository
+from app.features.get_music.types.music_details import MusicDetails
 
 
 class GetMusicUseCase:

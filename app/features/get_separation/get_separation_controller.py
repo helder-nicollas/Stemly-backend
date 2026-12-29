@@ -1,19 +1,7 @@
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
-
+from app.features.get_separation.get_separation_response import GetSeparationResponse
 from app.features.get_separation.get_separation_use_case import GetSeparationUseCase
-
-
-class GetSeparationResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    music_id: UUID
-    title: str
-    status: str
-    error_message: str | None
-    stems: list[str]
 
 
 class GetSeparationController:

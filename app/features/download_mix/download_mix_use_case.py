@@ -1,46 +1,24 @@
-from contextlib import AbstractContextManager, ExitStack
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Protocol
+from contextlib import ExitStack
 from uuid import UUID
 
-from app.features.get_separation.get_separation_use_case import SeparationNotFoundError
-from app.features.get_stem.get_stem_use_case import StemNotFoundError
-
-
-class SilentMixError(Exception):
-    """Todas as faixas estão sem som."""
-
-
-@dataclass(frozen=True)
-class SeparatedMusic:
-    title: str
-    stem_paths: dict[str, str]
-
-
-@dataclass(frozen=True)
-class Mix:
-    name: str
-    content: bytes
-
-
-class DownloadMixRepository(Protocol):
-    def find(self, separation_id: UUID, user_id: UUID) -> SeparatedMusic | None: ...
-
-
-class StemFileStorage(Protocol):
-    def local_copy(self, file_path: str) -> AbstractContextManager[Path]: ...
-
-
-class StemMixer(Protocol):
-    def mix(self, volumes: dict[Path, float]) -> bytes: ...
+from app.features.download_mix.errors.silent_mix_error import SilentMixError
+from app.features.download_mix.types.download_mix_repository import (
+    DownloadMixRepository,
+)
+from app.features.download_mix.types.mix import Mix
+from app.features.download_mix.types.stem_mixer import StemMixer
+from app.features.get_separation.errors.separation_not_found_error import (
+    SeparationNotFoundError,
+)
+from app.features.get_stem.errors.stem_not_found_error import StemNotFoundError
+from app.services.music_storage.types.music_storage import MusicStorage
 
 
 class DownloadMixUseCase:
     def __init__(
         self,
         repository: DownloadMixRepository,
-        storage: StemFileStorage,
+        storage: MusicStorage,
         mixer: StemMixer,
     ) -> None:
         self._repository = repository

@@ -1,29 +1,16 @@
-from dataclasses import dataclass
-from typing import Protocol
 from uuid import UUID
 
 import numpy as np
 
-from app.features.detect_beats.time_signature import TimeSignature, find_downbeats
-from app.features.get_music.get_music_use_case import MusicNotFoundError
-
-
-class RhythmNotAnalyzedError(Exception):
-    """Sem as batidas e as notas delas, não dá para achar os compassos."""
-
-
-@dataclass(frozen=True)
-class AnalyzedBeats:
-    beats: list[float] | None
-    downbeat_scores: list[float] | None
-
-
-class ChangeTimeSignatureRepository(Protocol):
-    def find_beats(self, music_id: UUID, user_id: UUID) -> AnalyzedBeats | None: ...
-
-    def save(
-        self, music_id: UUID, signature: TimeSignature, downbeats: list[float]
-    ) -> None: ...
+from app.features.change_time_signature.errors.rhythm_not_analyzed_error import (
+    RhythmNotAnalyzedError,
+)
+from app.features.change_time_signature.types.change_time_signature_repository import (
+    ChangeTimeSignatureRepository,
+)
+from app.features.detect_beats.types.time_signature import TimeSignature
+from app.features.detect_beats.utils.find_downbeats import find_downbeats
+from app.features.get_music.errors.music_not_found_error import MusicNotFoundError
 
 
 class ChangeTimeSignatureUseCase:

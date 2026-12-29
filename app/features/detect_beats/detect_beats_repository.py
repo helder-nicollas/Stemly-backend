@@ -3,11 +3,16 @@ from uuid import UUID
 from sqlalchemy import exists, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel, SeparationModel
-from app.features.detect_beats.detect_beats_use_case import OriginalMusic, Rhythm
+from app.database.models.music_model import MusicModel
+from app.database.models.separation_model import SeparationModel
+from app.features.detect_beats.types.detect_beats_repository import (
+    DetectBeatsRepository,
+)
+from app.features.detect_beats.types.original_music import OriginalMusic
+from app.features.detect_beats.types.rhythm import Rhythm
 
 
-class SqlDetectBeatsRepository:
+class SqlDetectBeatsRepository(DetectBeatsRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import create_engine
 
-from app.config import Settings
+from app.config.settings import Settings
 from app.database.models import Base
 
 if context.config.config_file_name is not None:

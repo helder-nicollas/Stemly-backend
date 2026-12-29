@@ -1,21 +1,14 @@
 from fastapi import Response
-from pydantic import BaseModel, Field
 
-from app.access_token_cookie import AccessTokenCookie
+from app.features.confirm_email.check_confirmation_link_request import (
+    CheckConfirmationLinkRequest,
+)
+from app.features.confirm_email.check_confirmation_link_response import (
+    CheckConfirmationLinkResponse,
+)
+from app.features.confirm_email.confirm_email_request import ConfirmEmailRequest
 from app.features.confirm_email.confirm_email_use_case import ConfirmEmailUseCase
-
-
-class CheckConfirmationLinkRequest(BaseModel):
-    token: str = Field(max_length=100)
-
-
-class CheckConfirmationLinkResponse(BaseModel):
-    email: str
-
-
-class ConfirmEmailRequest(BaseModel):
-    token: str = Field(max_length=100)
-    password: str = Field(max_length=128)
+from app.utils.access_token_cookie import AccessTokenCookie
 
 
 class ConfirmEmailController:

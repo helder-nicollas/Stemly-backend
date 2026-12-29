@@ -1,15 +1,9 @@
 from uuid import UUID
 
 from fastapi import UploadFile
-from pydantic import BaseModel
 
+from app.features.separate_music.separate_music_response import SeparateMusicResponse
 from app.features.separate_music.separate_music_use_case import SeparateMusicUseCase
-
-
-class SeparateMusicResponse(BaseModel):
-    separation_id: UUID
-    music_id: UUID
-    status: str
 
 
 class SeparateMusicController:

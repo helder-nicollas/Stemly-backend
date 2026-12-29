@@ -1,35 +1,21 @@
 import logging
-from enum import Enum, auto
-from typing import Protocol
 from uuid import UUID
 
-from app.features.get_music.get_music_use_case import MusicNotFoundError
+from app.features.delete_music.errors.music_processing_error import MusicProcessingError
+from app.features.delete_music.types.delete_music_repository import (
+    DeleteMusicRepository,
+)
+from app.features.delete_music.types.delete_result import DeleteResult
+from app.features.get_music.errors.music_not_found_error import MusicNotFoundError
+from app.services.music_storage.types.music_storage import MusicStorage
 
 logger = logging.getLogger(__name__)
 
 
-class MusicProcessingError(Exception):
-    """A música está sendo separada agora."""
-
-
-class DeleteResult(Enum):
-    DELETED = auto()
-    NOT_FOUND = auto()
-    PROCESSING = auto()
-
-
-class DeleteMusicRepository(Protocol):
-    def delete_unless_processing(
-        self, music_id: UUID, user_id: UUID
-    ) -> DeleteResult: ...
-
-
-class MusicFiles(Protocol):
-    def delete_music(self, music_id: UUID) -> None: ...
-
-
 class DeleteMusicUseCase:
-    def __init__(self, repository: DeleteMusicRepository, storage: MusicFiles) -> None:
+    def __init__(
+        self, repository: DeleteMusicRepository, storage: MusicStorage
+    ) -> None:
         self._repository = repository
         self._storage = storage
 

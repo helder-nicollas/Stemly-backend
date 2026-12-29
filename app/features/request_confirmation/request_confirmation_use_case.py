@@ -1,30 +1,19 @@
 from datetime import timedelta
-from typing import Protocol
-from uuid import UUID
 
-from app.queue_errors import QueueUnavailableError
+from app.errors.queue_unavailable_error import QueueUnavailableError
+from app.features.request_confirmation.types.confirmation_email import ConfirmationEmail
+from app.features.request_confirmation.types.confirmation_email_queue import (
+    ConfirmationEmailQueue,
+)
+from app.features.request_confirmation.types.pending_users import PendingUsers
+from app.services.email_tokens.types.email_tokens import EmailTokens
 
 LINK_PURPOSE = "confirm_email"
+
 LINK_LIFETIME = timedelta(hours=24)
 
 
-class PendingUsers(Protocol):
-    def find_id(self, email: str) -> UUID | None:
-        """Devolve quem ainda não confirmou o e-mail."""
-        ...
-
-
-class EmailTokens(Protocol):
-    def request(self, user_id: UUID) -> UUID | None: ...
-
-    def discard(self, request_id: UUID) -> None: ...
-
-
-class ConfirmationEmailQueue(Protocol):
-    def publish(self, request_id: UUID) -> None: ...
-
-
-class RequestConfirmationUseCase:
+class RequestConfirmationUseCase(ConfirmationEmail):
     def __init__(
         self, users: PendingUsers, tokens: EmailTokens, queue: ConfirmationEmailQueue
     ) -> None:

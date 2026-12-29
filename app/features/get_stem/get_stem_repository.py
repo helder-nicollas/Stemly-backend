@@ -3,11 +3,14 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel, SeparationModel, StemModel
-from app.features.get_stem.get_stem_use_case import Stem
+from app.database.models.music_model import MusicModel
+from app.database.models.separation_model import SeparationModel
+from app.database.models.stem_model import StemModel
+from app.features.get_stem.types.get_stem_repository import GetStemRepository
+from app.features.get_stem.types.stem import Stem
 
 
-class SqlGetStemRepository:
+class SqlGetStemRepository(GetStemRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

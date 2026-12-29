@@ -1,19 +1,7 @@
-from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
-
 from app.features.list_musics.list_musics_use_case import ListMusicsUseCase
-
-
-class MusicSummaryResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: UUID
-    title: str
-    duration_seconds: float
-    created_at: datetime
-    status: str | None
+from app.features.list_musics.music_summary_response import MusicSummaryResponse
 
 
 class ListMusicsController:

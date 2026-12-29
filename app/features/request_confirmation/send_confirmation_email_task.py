@@ -2,17 +2,19 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.config import Settings, SmtpSettings
-from app.database.models import EmailTokenModel, UserModel
+from app.config.settings import Settings
+from app.config.smtp_settings import SmtpSettings
+from app.database.models.email_token_model import EmailTokenModel
+from app.database.models.user_model import UserModel
 from app.database.session import SessionFactory
-from app.email_tokens import SqlEmailTokens
 from app.features.request_confirmation.request_confirmation_use_case import (
     LINK_LIFETIME,
     LINK_PURPOSE,
 )
-from app.mailer.email_renderer import EmailRenderer
-from app.mailer.email_task import email_task
-from app.mailer.smtp_mailer import SmtpMailer
+from app.services.email_tokens.sql_email_tokens import SqlEmailTokens
+from app.services.mailer.email_renderer import EmailRenderer
+from app.services.mailer.email_task import email_task
+from app.services.mailer.smtp_mailer import SmtpMailer
 
 
 @email_task("send_confirmation_email")

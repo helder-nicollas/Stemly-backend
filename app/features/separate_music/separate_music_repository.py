@@ -1,14 +1,16 @@
 from sqlalchemy import delete
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel, SeparationModel
-from app.features.separate_music.separate_music_use_case import (
-    NewMusic,
-    QueuedSeparation,
+from app.database.models.music_model import MusicModel
+from app.database.models.separation_model import SeparationModel
+from app.features.separate_music.types.new_music import NewMusic
+from app.features.separate_music.types.queued_separation import QueuedSeparation
+from app.features.separate_music.types.separate_music_repository import (
+    SeparateMusicRepository,
 )
 
 
-class SqlSeparateMusicRepository:
+class SqlSeparateMusicRepository(SeparateMusicRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

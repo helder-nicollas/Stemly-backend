@@ -3,10 +3,15 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel, SeparationModel, UserModel
+from app.database.models.music_model import MusicModel
+from app.database.models.separation_model import SeparationModel
+from app.database.models.user_model import UserModel
+from app.features.delete_account.types.delete_account_repository import (
+    DeleteAccountRepository,
+)
 
 
-class SqlDeleteAccountRepository:
+class SqlDeleteAccountRepository(DeleteAccountRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

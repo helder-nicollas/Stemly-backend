@@ -1,48 +1,21 @@
-from dataclasses import dataclass
-from typing import Protocol
-from uuid import UUID
-
-
-class InvalidLinkError(Exception):
-    """O link não existe, venceu, foi cancelado ou já foi usado."""
-
-
-class WrongConfirmationPasswordError(Exception):
-    """A senha não é a do cadastro."""
-
-
-@dataclass(frozen=True)
-class PendingConfirmation:
-    user_id: UUID
-    email: str
-    password_hash: str
-
-
-class PasswordVerifier(Protocol):
-    def verify(self, password: str, password_hash: str | None) -> bool: ...
-
-
-class PasswordAttempts(Protocol):
-    def register(self, account: str) -> None: ...
-
-    def clear(self, account: str) -> None: ...
-
-
-class TokenIssuer(Protocol):
-    def issue(self, user_id: UUID) -> str: ...
-
-
-class ConfirmEmailRepository(Protocol):
-    def find(self, token: str) -> PendingConfirmation | None: ...
-
-    def confirm(self, token: str, confirmation: PendingConfirmation) -> bool: ...
+from app.features.confirm_email.errors.invalid_link_error import InvalidLinkError
+from app.features.confirm_email.errors.wrong_confirmation_password_error import (
+    WrongConfirmationPasswordError,
+)
+from app.features.confirm_email.types.confirm_email_repository import (
+    ConfirmEmailRepository,
+)
+from app.features.confirm_email.types.pending_confirmation import PendingConfirmation
+from app.services.jwt_token.types.token_issuer import TokenIssuer
+from app.services.password_attempts.types.password_attempts import PasswordAttempts
+from app.utils.argon2_password_hasher import PasswordHasher
 
 
 class ConfirmEmailUseCase:
     def __init__(
         self,
         repository: ConfirmEmailRepository,
-        verifier: PasswordVerifier,
+        verifier: PasswordHasher,
         tokens: TokenIssuer,
         attempts: PasswordAttempts,
     ) -> None:

@@ -1,50 +1,21 @@
 import logging
-from contextlib import AbstractContextManager
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Protocol
-from uuid import UUID
 
-from app.features.detect_beats.time_signature import TimeSignature
+from app.features.detect_beats.types.beat_analysis import BeatAnalysis
+from app.features.detect_beats.types.beat_detector import BeatDetector
+from app.features.detect_beats.types.detect_beats_repository import (
+    DetectBeatsRepository,
+)
+from app.features.detect_beats.types.original_music import OriginalMusic
+from app.services.music_storage.types.music_storage import MusicStorage
 
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class Rhythm:
-    """Tempos em segundos. Em uma música sem batida, tudo fica vazio."""
-
-    beats: list[float] = field(default_factory=list)
-    # As batidas que abrem cada compasso. Todas também estão em beats.
-    downbeats: list[float] = field(default_factory=list)
-    # Uma nota de 0 a 1 para cada batida: o quanto ela parece abrir um compasso.
-    downbeat_scores: list[float] = field(default_factory=list)
-    time_signature: TimeSignature | None = None
-
-
-@dataclass(frozen=True)
-class OriginalMusic:
-    id: UUID
-    file_path: str
-
-
-class BeatDetector(Protocol):
-    def detect(self, source: Path) -> Rhythm: ...
-
-
-class OriginalStorage(Protocol):
-    def local_copy(self, file_path: str) -> AbstractContextManager[Path]: ...
-
-
-class DetectBeatsRepository(Protocol):
-    def save(self, music_id: UUID, rhythm: Rhythm) -> None: ...
-
-
-class DetectBeatsUseCase:
+class DetectBeatsUseCase(BeatAnalysis):
     def __init__(
         self,
         repository: DetectBeatsRepository,
-        storage: OriginalStorage,
+        storage: MusicStorage,
         detector: BeatDetector,
     ) -> None:
         self._repository = repository

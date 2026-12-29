@@ -3,11 +3,16 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel, SeparationModel, StemModel
-from app.features.get_separation.get_separation_use_case import SeparationDetails
+from app.database.models.music_model import MusicModel
+from app.database.models.separation_model import SeparationModel
+from app.database.models.stem_model import StemModel
+from app.features.get_separation.types.get_separation_repository import (
+    GetSeparationRepository,
+)
+from app.features.get_separation.types.separation_details import SeparationDetails
 
 
-class SqlGetSeparationRepository:
+class SqlGetSeparationRepository(GetSeparationRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

@@ -1,6 +1,6 @@
 from celery import Celery
 
-from app.config import Settings
+from app.config.settings import Settings
 
 celery_app = Celery(
     "stemly",
@@ -8,7 +8,7 @@ celery_app = Celery(
     include=[
         "app.features.process_separation.process_separation_task",
         "app.features.request_confirmation.send_confirmation_email_task",
-        "app.mailer.send_test_email",
+        "app.services.mailer.send_test_email",
     ],
 )
 

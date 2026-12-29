@@ -1,67 +1,26 @@
 import logging
-from contextlib import AbstractContextManager
-from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Protocol
 from uuid import UUID
 
-from app.features.detect_beats.detect_beats_use_case import OriginalMusic
+from app.features.detect_beats.types.beat_analysis import BeatAnalysis
+from app.features.detect_beats.types.original_music import OriginalMusic
+from app.features.process_separation.types.audio_separator import AudioSeparator
+from app.features.process_separation.types.process_separation_repository import (
+    ProcessSeparationRepository,
+)
+from app.features.process_separation.types.started_separation import StartedSeparation
+from app.features.process_separation.types.stem_paths import StemPaths
+from app.services.music_storage.types.music_storage import MusicStorage
 
 logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True)
-class StartedSeparation:
-    id: UUID
-    music_id: UUID
-    model: str
-    original_path: str
-
-
-@dataclass(frozen=True)
-class StemFiles:
-    download: Path
-    stream: Path
-
-
-@dataclass(frozen=True)
-class StemPaths:
-    file_path: str
-    stream_path: str
-
-
-class AudioSeparator(Protocol):
-    def separate(
-        self, source: Path, output_dir: Path, model: str
-    ) -> dict[str, StemFiles]: ...
-
-
-class BeatAnalysis(Protocol):
-    def execute(self, music: OriginalMusic) -> bool: ...
-
-
-class StemStorage(Protocol):
-    def local_copy(self, file_path: str) -> AbstractContextManager[Path]: ...
-
-    def save_stem(self, music_id: UUID, separation_id: UUID, source: Path) -> str: ...
-
-    def delete_stems(self, music_id: UUID, separation_id: UUID) -> None: ...
-
-
-class ProcessSeparationRepository(Protocol):
-    def start(self, separation_id: UUID) -> StartedSeparation | None: ...
-
-    def complete(self, separation_id: UUID, stems: dict[str, StemPaths]) -> None: ...
-
-    def fail(self, separation_id: UUID, message: str) -> None: ...
 
 
 class ProcessSeparationUseCase:
     def __init__(
         self,
         repository: ProcessSeparationRepository,
-        storage: StemStorage,
+        storage: MusicStorage,
         separator: AudioSeparator,
         beat_analysis: BeatAnalysis,
     ) -> None:

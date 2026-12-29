@@ -1,19 +1,7 @@
-from dataclasses import dataclass
-from datetime import datetime
-from typing import Protocol
 from uuid import UUID
 
-
-@dataclass(frozen=True)
-class Profile:
-    id: UUID
-    name: str
-    email: str
-    created_at: datetime
-
-
-class GetProfileRepository(Protocol):
-    def get(self, user_id: UUID) -> Profile: ...
+from app.features.get_profile.types.get_profile_repository import GetProfileRepository
+from app.features.get_profile.types.profile import Profile
 
 
 class GetProfileUseCase:

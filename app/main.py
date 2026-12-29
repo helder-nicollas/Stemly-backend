@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
-from app.error_handlers import ErrorResponse, register_error_handlers
+from app.errors.handlers.error_response import ErrorResponse
+from app.errors.handlers.register_error_handlers import register_error_handlers
 from app.routes import router
 
 app = FastAPI(
@@ -9,4 +10,5 @@ app = FastAPI(
 )
 
 register_error_handlers(app)
+
 app.include_router(router)

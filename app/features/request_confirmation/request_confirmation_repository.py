@@ -3,10 +3,11 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import UserModel
+from app.database.models.user_model import UserModel
+from app.features.request_confirmation.types.pending_users import PendingUsers
 
 
-class SqlPendingUsers:
+class SqlPendingUsers(PendingUsers):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

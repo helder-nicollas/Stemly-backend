@@ -2,11 +2,14 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import UserModel
-from app.features.get_profile.get_profile_use_case import Profile
+from app.database.models.user_model import UserModel
+from app.features.get_profile.types.profile import Profile
+from app.features.update_profile.types.update_profile_repository import (
+    UpdateProfileRepository,
+)
 
 
-class SqlUpdateProfileRepository:
+class SqlUpdateProfileRepository(UpdateProfileRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

@@ -2,299 +2,121 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, UploadFile, status
-from redis import Redis
 
-from app.access_token_cookie import AccessTokenCookie
-from app.config import Settings
-from app.current_user import CurrentUserId, token_service
-from app.database.session import SessionFactory
-from app.email_tokens import SqlEmailTokens
+from app.features.change_time_signature.build_change_time_signature_controller import (
+    build_change_time_signature_controller,
+)
 from app.features.change_time_signature.change_time_signature_controller import (
     ChangeTimeSignatureController,
+)
+from app.features.change_time_signature.change_time_signature_request import (
     ChangeTimeSignatureRequest,
+)
+from app.features.change_time_signature.change_time_signature_response import (
     ChangeTimeSignatureResponse,
 )
-from app.features.change_time_signature.change_time_signature_repository import (
-    SqlChangeTimeSignatureRepository,
+from app.features.confirm_email.build_confirm_email_controller import (
+    build_confirm_email_controller,
 )
-from app.features.change_time_signature.change_time_signature_use_case import (
-    ChangeTimeSignatureUseCase,
-)
-from app.features.confirm_email.confirm_email_controller import (
+from app.features.confirm_email.check_confirmation_link_request import (
     CheckConfirmationLinkRequest,
+)
+from app.features.confirm_email.check_confirmation_link_response import (
     CheckConfirmationLinkResponse,
-    ConfirmEmailController,
-    ConfirmEmailRequest,
 )
-from app.features.confirm_email.confirm_email_repository import (
-    SqlConfirmEmailRepository,
+from app.features.confirm_email.confirm_email_controller import ConfirmEmailController
+from app.features.confirm_email.confirm_email_request import ConfirmEmailRequest
+from app.features.delete_account.build_delete_account_controller import (
+    build_delete_account_controller,
 )
-from app.features.confirm_email.confirm_email_use_case import ConfirmEmailUseCase
 from app.features.delete_account.delete_account_controller import (
     DeleteAccountController,
-    DeleteAccountRequest,
 )
-from app.features.delete_account.delete_account_repository import (
-    SqlDeleteAccountRepository,
+from app.features.delete_account.delete_account_request import DeleteAccountRequest
+from app.features.delete_music.build_delete_music_controller import (
+    build_delete_music_controller,
 )
-from app.features.delete_account.delete_account_use_case import DeleteAccountUseCase
 from app.features.delete_music.delete_music_controller import DeleteMusicController
-from app.features.delete_music.delete_music_repository import SqlDeleteMusicRepository
-from app.features.delete_music.delete_music_use_case import DeleteMusicUseCase
-from app.features.download_mix.download_mix_controller import (
-    DownloadMixController,
-    DownloadMixRequest,
+from app.features.download_mix.build_download_mix_controller import (
+    build_download_mix_controller,
 )
-from app.features.download_mix.download_mix_repository import SqlDownloadMixRepository
-from app.features.download_mix.download_mix_use_case import DownloadMixUseCase
-from app.features.download_mix.lame_stem_mixer import LameStemMixer
+from app.features.download_mix.download_mix_controller import DownloadMixController
+from app.features.download_mix.download_mix_request import DownloadMixRequest
+from app.features.get_account_usage.build_get_account_usage_controller import (
+    build_get_account_usage_controller,
+)
 from app.features.get_account_usage.get_account_usage_controller import (
     GetAccountUsageController,
+)
+from app.features.get_account_usage.get_account_usage_response import (
     GetAccountUsageResponse,
 )
-from app.features.get_account_usage.get_account_usage_repository import (
-    SqlGetAccountUsageRepository,
+from app.features.get_music.build_get_music_controller import build_get_music_controller
+from app.features.get_music.get_music_controller import GetMusicController
+from app.features.get_music.get_music_response import GetMusicResponse
+from app.features.get_profile.build_get_profile_controller import (
+    build_get_profile_controller,
 )
-from app.features.get_account_usage.get_account_usage_use_case import (
-    GetAccountUsageUseCase,
+from app.features.get_profile.get_profile_controller import GetProfileController
+from app.features.get_profile.get_profile_response import GetProfileResponse
+from app.features.get_separation.build_get_separation_controller import (
+    build_get_separation_controller,
 )
-from app.features.get_music.get_music_controller import (
-    GetMusicController,
-    GetMusicResponse,
-)
-from app.features.get_music.get_music_repository import SqlGetMusicRepository
-from app.features.get_music.get_music_use_case import GetMusicUseCase
-from app.features.get_profile.get_profile_controller import (
-    GetProfileController,
-    GetProfileResponse,
-)
-from app.features.get_profile.get_profile_repository import SqlGetProfileRepository
-from app.features.get_profile.get_profile_use_case import GetProfileUseCase
 from app.features.get_separation.get_separation_controller import (
     GetSeparationController,
-    GetSeparationResponse,
 )
-from app.features.get_separation.get_separation_repository import (
-    SqlGetSeparationRepository,
-)
-from app.features.get_separation.get_separation_use_case import GetSeparationUseCase
+from app.features.get_separation.get_separation_response import GetSeparationResponse
+from app.features.get_stem.build_get_stem_controller import build_get_stem_controller
 from app.features.get_stem.get_stem_controller import GetStemController
-from app.features.get_stem.get_stem_repository import SqlGetStemRepository
-from app.features.get_stem.get_stem_use_case import GetStemUseCase
-from app.features.get_stem.soundfile_wav_converter import SoundFileWavConverter
-from app.features.list_musics.list_musics_controller import (
-    ListMusicsController,
-    MusicSummaryResponse,
+from app.features.list_musics.build_list_musics_controller import (
+    build_list_musics_controller,
 )
-from app.features.list_musics.list_musics_repository import SqlListMusicsRepository
-from app.features.list_musics.list_musics_use_case import ListMusicsUseCase
-from app.features.login_user.login_user_controller import (
-    LoginUserController,
-    LoginUserRequest,
+from app.features.list_musics.list_musics_controller import ListMusicsController
+from app.features.list_musics.music_summary_response import MusicSummaryResponse
+from app.features.login_user.build_login_user_controller import (
+    build_login_user_controller,
 )
-from app.features.login_user.login_user_repository import SqlLoginUserRepository
-from app.features.login_user.login_user_use_case import LoginUserUseCase
-from app.features.register_user.register_user_controller import (
-    RegisterUserController,
-    RegisterUserRequest,
-    RegisterUserResponse,
+from app.features.login_user.login_user_controller import LoginUserController
+from app.features.login_user.login_user_request import LoginUserRequest
+from app.features.register_user.build_register_user_controller import (
+    build_register_user_controller,
 )
-from app.features.register_user.register_user_repository import (
-    SqlRegisterUserRepository,
-)
-from app.features.register_user.register_user_use_case import RegisterUserUseCase
-from app.features.request_confirmation.celery_confirmation_email_queue import (
-    CeleryConfirmationEmailQueue,
+from app.features.register_user.register_user_controller import RegisterUserController
+from app.features.register_user.register_user_request import RegisterUserRequest
+from app.features.register_user.register_user_response import RegisterUserResponse
+from app.features.request_confirmation.build_request_confirmation_controller import (
+    build_request_confirmation_controller,
 )
 from app.features.request_confirmation.request_confirmation_controller import (
     RequestConfirmationController,
+)
+from app.features.request_confirmation.request_confirmation_request import (
     RequestConfirmationRequest,
 )
-from app.features.request_confirmation.request_confirmation_repository import (
-    SqlPendingUsers,
-)
-from app.features.request_confirmation.request_confirmation_use_case import (
-    LINK_LIFETIME,
-    LINK_PURPOSE,
-    RequestConfirmationUseCase,
-)
-from app.features.separate_music.celery_separation_queue import (
-    CelerySeparationQueue,
+from app.features.separate_music.build_separate_music_controller import (
+    build_separate_music_controller,
 )
 from app.features.separate_music.separate_music_controller import (
     SeparateMusicController,
-    SeparateMusicResponse,
 )
-from app.features.separate_music.separate_music_repository import (
-    SqlSeparateMusicRepository,
+from app.features.separate_music.separate_music_response import SeparateMusicResponse
+from app.features.update_profile.build_update_profile_controller import (
+    build_update_profile_controller,
 )
-from app.features.separate_music.separate_music_use_case import SeparateMusicUseCase
-from app.features.separate_music.sphn_audio_inspector import SphnAudioInspector
 from app.features.update_profile.update_profile_controller import (
     UpdateProfileController,
-    UpdateProfileRequest,
 )
-from app.features.update_profile.update_profile_repository import (
-    SqlUpdateProfileRepository,
-)
-from app.features.update_profile.update_profile_use_case import UpdateProfileUseCase
-from app.music_storage import get_music_storage
-from app.password_attempts import RedisPasswordAttempts
-from app.security import Argon2PasswordHasher
+from app.features.update_profile.update_profile_request import UpdateProfileRequest
+from app.utils.get_current_user_id import CurrentUserId
 
 router = APIRouter()
-
-password_hasher = Argon2PasswordHasher()
-password_attempts = RedisPasswordAttempts(
-    Redis.from_url(Settings().redis_url, socket_connect_timeout=2, socket_timeout=2)
-)
-access_token_cookie = AccessTokenCookie(secure=Settings().cookie_secure)
-
-
-def get_separate_music_controller() -> SeparateMusicController:
-    return SeparateMusicController(
-        SeparateMusicUseCase(
-            repository=SqlSeparateMusicRepository(SessionFactory),
-            storage=get_music_storage(),
-            inspector=SphnAudioInspector(),
-            queue=CelerySeparationQueue(),
-        )
-    )
-
-
-def get_get_separation_controller() -> GetSeparationController:
-    return GetSeparationController(
-        GetSeparationUseCase(SqlGetSeparationRepository(SessionFactory))
-    )
-
-
-def get_get_stem_controller() -> GetStemController:
-    return GetStemController(
-        GetStemUseCase(
-            repository=SqlGetStemRepository(SessionFactory),
-            storage=get_music_storage(),
-            converter=SoundFileWavConverter(),
-        )
-    )
-
-
-def get_download_mix_controller() -> DownloadMixController:
-    return DownloadMixController(
-        DownloadMixUseCase(
-            repository=SqlDownloadMixRepository(SessionFactory),
-            storage=get_music_storage(),
-            mixer=LameStemMixer(),
-        )
-    )
-
-
-def build_request_confirmation() -> RequestConfirmationUseCase:
-    return RequestConfirmationUseCase(
-        users=SqlPendingUsers(SessionFactory),
-        tokens=SqlEmailTokens(SessionFactory, LINK_PURPOSE, LINK_LIFETIME),
-        queue=CeleryConfirmationEmailQueue(),
-    )
-
-
-def get_register_user_controller() -> RegisterUserController:
-    return RegisterUserController(
-        RegisterUserUseCase(
-            repository=SqlRegisterUserRepository(SessionFactory),
-            hasher=password_hasher,
-            confirmation_email=build_request_confirmation(),
-        )
-    )
-
-
-def get_request_confirmation_controller() -> RequestConfirmationController:
-    return RequestConfirmationController(build_request_confirmation())
-
-
-def get_confirm_email_controller() -> ConfirmEmailController:
-    return ConfirmEmailController(
-        ConfirmEmailUseCase(
-            repository=SqlConfirmEmailRepository(SessionFactory),
-            verifier=password_hasher,
-            tokens=token_service,
-            attempts=password_attempts,
-        ),
-        cookie=access_token_cookie,
-    )
-
-
-def get_login_user_controller() -> LoginUserController:
-    return LoginUserController(
-        LoginUserUseCase(
-            repository=SqlLoginUserRepository(SessionFactory),
-            verifier=password_hasher,
-            tokens=token_service,
-            attempts=password_attempts,
-        ),
-        cookie=access_token_cookie,
-    )
-
-
-def get_get_profile_controller() -> GetProfileController:
-    return GetProfileController(
-        GetProfileUseCase(SqlGetProfileRepository(SessionFactory))
-    )
-
-
-def get_update_profile_controller() -> UpdateProfileController:
-    return UpdateProfileController(
-        UpdateProfileUseCase(SqlUpdateProfileRepository(SessionFactory))
-    )
-
-
-def get_get_account_usage_controller() -> GetAccountUsageController:
-    return GetAccountUsageController(
-        GetAccountUsageUseCase(
-            SqlGetAccountUsageRepository(SessionFactory), get_music_storage()
-        )
-    )
-
-
-def get_delete_account_controller() -> DeleteAccountController:
-    return DeleteAccountController(
-        DeleteAccountUseCase(
-            repository=SqlDeleteAccountRepository(SessionFactory),
-            verifier=password_hasher,
-            storage=get_music_storage(),
-            attempts=password_attempts,
-        ),
-        cookie=access_token_cookie,
-    )
-
-
-def get_list_musics_controller() -> ListMusicsController:
-    return ListMusicsController(
-        ListMusicsUseCase(SqlListMusicsRepository(SessionFactory))
-    )
-
-
-def get_get_music_controller() -> GetMusicController:
-    return GetMusicController(GetMusicUseCase(SqlGetMusicRepository(SessionFactory)))
-
-
-def get_change_time_signature_controller() -> ChangeTimeSignatureController:
-    return ChangeTimeSignatureController(
-        ChangeTimeSignatureUseCase(SqlChangeTimeSignatureRepository(SessionFactory))
-    )
-
-
-def get_delete_music_controller() -> DeleteMusicController:
-    return DeleteMusicController(
-        DeleteMusicUseCase(
-            SqlDeleteMusicRepository(SessionFactory), get_music_storage()
-        )
-    )
 
 
 @router.post("/auth/register", status_code=status.HTTP_201_CREATED, tags=["auth"])
 def register_user(
     body: RegisterUserRequest,
     controller: Annotated[
-        RegisterUserController, Depends(get_register_user_controller)
+        RegisterUserController, Depends(build_register_user_controller)
     ],
 ) -> RegisterUserResponse:
     return controller.handle(body)
@@ -307,7 +129,7 @@ def request_confirmation(
     body: RequestConfirmationRequest,
     controller: Annotated[
         RequestConfirmationController,
-        Depends(get_request_confirmation_controller),
+        Depends(build_request_confirmation_controller),
     ],
 ) -> None:
     controller.handle(body)
@@ -318,7 +140,7 @@ def request_confirmation(
 def check_confirmation_link(
     body: CheckConfirmationLinkRequest,
     controller: Annotated[
-        ConfirmEmailController, Depends(get_confirm_email_controller)
+        ConfirmEmailController, Depends(build_confirm_email_controller)
     ],
 ) -> CheckConfirmationLinkResponse:
     return controller.check(body)
@@ -331,7 +153,7 @@ def confirm_email(
     body: ConfirmEmailRequest,
     response: Response,
     controller: Annotated[
-        ConfirmEmailController, Depends(get_confirm_email_controller)
+        ConfirmEmailController, Depends(build_confirm_email_controller)
     ],
 ) -> None:
     controller.confirm(body, response)
@@ -341,7 +163,7 @@ def confirm_email(
 def login_user(
     body: LoginUserRequest,
     response: Response,
-    controller: Annotated[LoginUserController, Depends(get_login_user_controller)],
+    controller: Annotated[LoginUserController, Depends(build_login_user_controller)],
 ) -> None:
     controller.login(body, response)
 
@@ -349,7 +171,7 @@ def login_user(
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT, tags=["auth"])
 def logout_user(
     response: Response,
-    controller: Annotated[LoginUserController, Depends(get_login_user_controller)],
+    controller: Annotated[LoginUserController, Depends(build_login_user_controller)],
 ) -> None:
     controller.logout(response)
 
@@ -357,7 +179,7 @@ def logout_user(
 @router.get("/auth/me", tags=["auth"])
 def get_profile(
     user_id: CurrentUserId,
-    controller: Annotated[GetProfileController, Depends(get_get_profile_controller)],
+    controller: Annotated[GetProfileController, Depends(build_get_profile_controller)],
 ) -> GetProfileResponse:
     return controller.handle(user_id)
 
@@ -367,7 +189,7 @@ def update_profile(
     body: UpdateProfileRequest,
     user_id: CurrentUserId,
     controller: Annotated[
-        UpdateProfileController, Depends(get_update_profile_controller)
+        UpdateProfileController, Depends(build_update_profile_controller)
     ],
 ) -> GetProfileResponse:
     return controller.handle(user_id, body)
@@ -377,7 +199,7 @@ def update_profile(
 def get_account_usage(
     user_id: CurrentUserId,
     controller: Annotated[
-        GetAccountUsageController, Depends(get_get_account_usage_controller)
+        GetAccountUsageController, Depends(build_get_account_usage_controller)
     ],
 ) -> GetAccountUsageResponse:
     return controller.handle(user_id)
@@ -392,7 +214,7 @@ def delete_account(
     user_id: CurrentUserId,
     response: Response,
     controller: Annotated[
-        DeleteAccountController, Depends(get_delete_account_controller)
+        DeleteAccountController, Depends(build_delete_account_controller)
     ],
 ) -> None:
     controller.handle(user_id, body, response)
@@ -401,7 +223,7 @@ def delete_account(
 @router.get("/musics", tags=["musics"])
 def list_musics(
     user_id: CurrentUserId,
-    controller: Annotated[ListMusicsController, Depends(get_list_musics_controller)],
+    controller: Annotated[ListMusicsController, Depends(build_list_musics_controller)],
 ) -> list[MusicSummaryResponse]:
     return controller.handle(user_id)
 
@@ -410,7 +232,7 @@ def list_musics(
 def get_music(
     music_id: UUID,
     user_id: CurrentUserId,
-    controller: Annotated[GetMusicController, Depends(get_get_music_controller)],
+    controller: Annotated[GetMusicController, Depends(build_get_music_controller)],
 ) -> GetMusicResponse:
     return controller.handle(music_id, user_id)
 
@@ -421,7 +243,7 @@ def change_time_signature(
     body: ChangeTimeSignatureRequest,
     user_id: CurrentUserId,
     controller: Annotated[
-        ChangeTimeSignatureController, Depends(get_change_time_signature_controller)
+        ChangeTimeSignatureController, Depends(build_change_time_signature_controller)
     ],
 ) -> ChangeTimeSignatureResponse:
     return controller.handle(music_id, user_id, body)
@@ -433,7 +255,9 @@ def change_time_signature(
 def delete_music(
     music_id: UUID,
     user_id: CurrentUserId,
-    controller: Annotated[DeleteMusicController, Depends(get_delete_music_controller)],
+    controller: Annotated[
+        DeleteMusicController, Depends(build_delete_music_controller)
+    ],
 ) -> None:
     controller.handle(music_id, user_id)
 
@@ -443,7 +267,7 @@ def separate_music(
     file: UploadFile,
     user_id: CurrentUserId,
     controller: Annotated[
-        SeparateMusicController, Depends(get_separate_music_controller)
+        SeparateMusicController, Depends(build_separate_music_controller)
     ],
 ) -> SeparateMusicResponse:
     return controller.handle(user_id, file)
@@ -454,7 +278,7 @@ def get_separation(
     separation_id: UUID,
     user_id: CurrentUserId,
     controller: Annotated[
-        GetSeparationController, Depends(get_get_separation_controller)
+        GetSeparationController, Depends(build_get_separation_controller)
     ],
 ) -> GetSeparationResponse:
     return controller.handle(separation_id, user_id)
@@ -473,7 +297,7 @@ def get_stem(
     separation_id: UUID,
     type: str,
     user_id: CurrentUserId,
-    controller: Annotated[GetStemController, Depends(get_get_stem_controller)],
+    controller: Annotated[GetStemController, Depends(build_get_stem_controller)],
     download: bool = False,
 ) -> Response:
     return controller.handle(separation_id, type, user_id, download)
@@ -489,6 +313,8 @@ def download_mix(
     separation_id: UUID,
     volumes: Annotated[DownloadMixRequest, Query()],
     user_id: CurrentUserId,
-    controller: Annotated[DownloadMixController, Depends(get_download_mix_controller)],
+    controller: Annotated[
+        DownloadMixController, Depends(build_download_mix_controller)
+    ],
 ) -> Response:
     return controller.handle(separation_id, user_id, volumes)

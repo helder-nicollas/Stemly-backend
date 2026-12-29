@@ -1,15 +1,17 @@
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import EmailTokenModel, UserModel
-from app.email_tokens import hash_token
-from app.features.confirm_email.confirm_email_use_case import PendingConfirmation
-from app.features.request_confirmation.request_confirmation_use_case import (
-    LINK_PURPOSE,
+from app.database.models.email_token_model import EmailTokenModel
+from app.database.models.user_model import UserModel
+from app.features.confirm_email.types.confirm_email_repository import (
+    ConfirmEmailRepository,
 )
+from app.features.confirm_email.types.pending_confirmation import PendingConfirmation
+from app.features.request_confirmation.request_confirmation_use_case import LINK_PURPOSE
+from app.utils.hash_token import hash_token
 
 
-class SqlConfirmEmailRepository:
+class SqlConfirmEmailRepository(ConfirmEmailRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

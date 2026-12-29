@@ -1,14 +1,8 @@
 from uuid import UUID
 
-from pydantic import BaseModel
-
-from app.features.get_profile.get_profile_controller import GetProfileResponse
-from app.features.register_user.register_user_controller import Name
+from app.features.get_profile.get_profile_response import GetProfileResponse
+from app.features.update_profile.update_profile_request import UpdateProfileRequest
 from app.features.update_profile.update_profile_use_case import UpdateProfileUseCase
-
-
-class UpdateProfileRequest(BaseModel):
-    name: Name
 
 
 class UpdateProfileController:

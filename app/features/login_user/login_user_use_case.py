@@ -1,46 +1,20 @@
-from dataclasses import dataclass
-from typing import Protocol
-from uuid import UUID
-
-
-class InvalidCredentialsError(Exception):
-    """E-mail ou senha não conferem."""
-
-
-class EmailNotConfirmedError(Exception):
-    """A senha está certa, mas falta clicar no link enviado por e-mail."""
-
-
-@dataclass(frozen=True)
-class UserCredentials:
-    id: UUID
-    password_hash: str
-    is_confirmed: bool
-
-
-class PasswordVerifier(Protocol):
-    def verify(self, password: str, password_hash: str | None) -> bool: ...
-
-
-class PasswordAttempts(Protocol):
-    def register(self, account: str) -> None: ...
-
-    def clear(self, account: str) -> None: ...
-
-
-class TokenIssuer(Protocol):
-    def issue(self, user_id: UUID) -> str: ...
-
-
-class LoginUserRepository(Protocol):
-    def find_by_email(self, email: str) -> UserCredentials | None: ...
+from app.features.login_user.errors.email_not_confirmed_error import (
+    EmailNotConfirmedError,
+)
+from app.features.login_user.errors.invalid_credentials_error import (
+    InvalidCredentialsError,
+)
+from app.features.login_user.types.login_user_repository import LoginUserRepository
+from app.services.jwt_token.types.token_issuer import TokenIssuer
+from app.services.password_attempts.types.password_attempts import PasswordAttempts
+from app.utils.argon2_password_hasher import PasswordHasher
 
 
 class LoginUserUseCase:
     def __init__(
         self,
         repository: LoginUserRepository,
-        verifier: PasswordVerifier,
+        verifier: PasswordHasher,
         tokens: TokenIssuer,
         attempts: PasswordAttempts,
     ) -> None:

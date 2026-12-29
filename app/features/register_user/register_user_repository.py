@@ -1,14 +1,17 @@
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import UserModel
-from app.features.register_user.register_user_use_case import (
+from app.database.models.user_model import UserModel
+from app.features.register_user.errors.email_already_used_error import (
     EmailAlreadyUsedError,
-    RegisteredUser,
 )
+from app.features.register_user.types.register_user_repository import (
+    RegisterUserRepository,
+)
+from app.features.register_user.types.registered_user import RegisteredUser
 
 
-class SqlRegisterUserRepository:
+class SqlRegisterUserRepository(RegisterUserRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

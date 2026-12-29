@@ -1,31 +1,9 @@
-from dataclasses import dataclass
-from typing import Protocol
-from uuid import UUID
-
-
-class EmailAlreadyUsedError(Exception):
-    """Já existe uma conta confirmada com este e-mail."""
-
-
-@dataclass(frozen=True)
-class RegisteredUser:
-    id: UUID
-    name: str
-    email: str
-
-
-class PasswordHasher(Protocol):
-    def hash(self, password: str) -> str: ...
-
-
-class RegisterUserRepository(Protocol):
-    def save_pending(self, name: str, email: str, password_hash: str) -> RegisteredUser:
-        """Cria o cadastro ou substitui um que ainda não foi confirmado."""
-        ...
-
-
-class ConfirmationEmail(Protocol):
-    def execute(self, email: str) -> None: ...
+from app.features.register_user.types.register_user_repository import (
+    RegisterUserRepository,
+)
+from app.features.register_user.types.registered_user import RegisteredUser
+from app.features.request_confirmation.types.confirmation_email import ConfirmationEmail
+from app.utils.argon2_password_hasher import PasswordHasher
 
 
 class RegisterUserUseCase:

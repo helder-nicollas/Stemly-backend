@@ -1,14 +1,10 @@
 from uuid import UUID
 
 from fastapi import Response
-from pydantic import BaseModel, Field
 
-from app.access_token_cookie import AccessTokenCookie
+from app.features.delete_account.delete_account_request import DeleteAccountRequest
 from app.features.delete_account.delete_account_use_case import DeleteAccountUseCase
-
-
-class DeleteAccountRequest(BaseModel):
-    password: str = Field(max_length=128)
+from app.utils.access_token_cookie import AccessTokenCookie
 
 
 class DeleteAccountController:

@@ -3,11 +3,16 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel, SeparationModel, StemModel
-from app.features.download_mix.download_mix_use_case import SeparatedMusic
+from app.database.models.music_model import MusicModel
+from app.database.models.separation_model import SeparationModel
+from app.database.models.stem_model import StemModel
+from app.features.download_mix.types.download_mix_repository import (
+    DownloadMixRepository,
+)
+from app.features.download_mix.types.separated_music import SeparatedMusic
 
 
-class SqlDownloadMixRepository:
+class SqlDownloadMixRepository(DownloadMixRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

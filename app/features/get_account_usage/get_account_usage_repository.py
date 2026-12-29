@@ -3,10 +3,13 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.database.models import MusicModel
+from app.database.models.music_model import MusicModel
+from app.features.get_account_usage.types.get_account_usage_repository import (
+    GetAccountUsageRepository,
+)
 
 
-class SqlGetAccountUsageRepository:
+class SqlGetAccountUsageRepository(GetAccountUsageRepository):
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._session_factory = session_factory
 

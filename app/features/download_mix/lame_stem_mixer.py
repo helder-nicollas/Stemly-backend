@@ -6,14 +6,19 @@ import lameenc
 import numpy as np
 from soundfile import SoundFile
 
+from app.features.download_mix.types.stem_mixer import StemMixer
+
 BITRATE = 192
+
 # De 0 (mais lento) a 9. O padrão leva o dobro do tempo com um resultado equivalente.
 ENCODER_QUALITY = 5
+
 BLOCK_FRAMES = 2**18
+
 INT16_MAX = 32767
 
 
-class LameStemMixer:
+class LameStemMixer(StemMixer):
     """Soma as faixas em blocos de 6 segundos, para não carregar a música inteira."""
 
     def mix(self, volumes: dict[Path, float]) -> bytes:
